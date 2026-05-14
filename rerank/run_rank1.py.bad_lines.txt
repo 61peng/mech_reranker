@@ -1,0 +1,1941 @@
+[Line 1] Expecting value: line 1 column 1 (char 0)
+import os
+--------------------------------------------------------------------------------
+[Line 2] Expecting value: line 1 column 1 (char 0)
+import sys
+--------------------------------------------------------------------------------
+[Line 3] Expecting value: line 1 column 1 (char 0)
+import json
+--------------------------------------------------------------------------------
+[Line 4] Expecting value: line 1 column 1 (char 0)
+import math
+--------------------------------------------------------------------------------
+[Line 5] Expecting value: line 1 column 1 (char 0)
+import argparse
+--------------------------------------------------------------------------------
+[Line 6] Expecting value: line 1 column 1 (char 0)
+from typing import List, Dict, Any, Set, Tuple
+--------------------------------------------------------------------------------
+[Line 7] Empty line
+
+--------------------------------------------------------------------------------
+[Line 8] Expecting value: line 1 column 1 (char 0)
+# 避免 sbatch 环境中残留 RAY_ADDRESS，导致 vLLM 双卡误连旧 Ray 集群
+--------------------------------------------------------------------------------
+[Line 9] Expecting value: line 1 column 1 (char 0)
+# 必须放在 import vllm 之前
+--------------------------------------------------------------------------------
+[Line 10] Expecting value: line 1 column 1 (char 0)
+for k in list(os.environ.keys()):
+--------------------------------------------------------------------------------
+[Line 11] Expecting value: line 1 column 1 (char 0)
+    if k.startswith("RAY_"):
+--------------------------------------------------------------------------------
+[Line 12] Expecting value: line 1 column 1 (char 0)
+        os.environ.pop(k, None)
+--------------------------------------------------------------------------------
+[Line 13] Empty line
+
+--------------------------------------------------------------------------------
+[Line 14] Expecting value: line 1 column 1 (char 0)
+project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+--------------------------------------------------------------------------------
+[Line 15] Expecting value: line 1 column 1 (char 0)
+sys.path.insert(0, project_root)
+--------------------------------------------------------------------------------
+[Line 16] Empty line
+
+--------------------------------------------------------------------------------
+[Line 17] Expecting value: line 1 column 1 (char 0)
+from tqdm import tqdm
+--------------------------------------------------------------------------------
+[Line 18] Expecting value: line 1 column 1 (char 0)
+from ftfy import fix_text
+--------------------------------------------------------------------------------
+[Line 19] Expecting value: line 1 column 1 (char 0)
+from vllm import LLM, SamplingParams
+--------------------------------------------------------------------------------
+[Line 20] Empty line
+
+--------------------------------------------------------------------------------
+[Line 21] Expecting value: line 1 column 1 (char 0)
+try:
+--------------------------------------------------------------------------------
+[Line 22] Expecting value: line 1 column 1 (char 0)
+    from transformers.models.qwen2.tokenization_qwen2 import Qwen2Tokenizer
+--------------------------------------------------------------------------------
+[Line 23] Empty line
+
+--------------------------------------------------------------------------------
+[Line 24] Expecting value: line 1 column 1 (char 0)
+    if not hasattr(Qwen2Tokenizer, "all_special_tokens_extended"):
+--------------------------------------------------------------------------------
+[Line 25] Expecting value: line 1 column 1 (char 0)
+        Qwen2Tokenizer.all_special_tokens_extended = property(
+--------------------------------------------------------------------------------
+[Line 26] Expecting value: line 1 column 1 (char 0)
+            lambda self: self.all_special_tokens
+--------------------------------------------------------------------------------
+[Line 27] Expecting value: line 1 column 1 (char 0)
+        )
+--------------------------------------------------------------------------------
+[Line 28] Expecting value: line 1 column 1 (char 0)
+        print("[Patch] Added all_special_tokens_extended to Qwen2Tokenizer.")
+--------------------------------------------------------------------------------
+[Line 29] Expecting value: line 1 column 1 (char 0)
+except Exception as e:
+--------------------------------------------------------------------------------
+[Line 30] Expecting value: line 1 column 1 (char 0)
+    print(f"[Patch Warning] Failed to patch Qwen2Tokenizer: {e}")
+--------------------------------------------------------------------------------
+[Line 31] Empty line
+
+--------------------------------------------------------------------------------
+[Line 32] Empty line
+
+--------------------------------------------------------------------------------
+[Line 33] Expecting value: line 1 column 1 (char 0)
+from transformers import AutoTokenizer
+--------------------------------------------------------------------------------
+[Line 34] Empty line
+
+--------------------------------------------------------------------------------
+[Line 35] Expecting value: line 1 column 1 (char 0)
+from utils.build_prompt import build_query_text, build_doc_text
+--------------------------------------------------------------------------------
+[Line 36] Empty line
+
+--------------------------------------------------------------------------------
+[Line 37] Empty line
+
+--------------------------------------------------------------------------------
+[Line 38] Expecting value: line 1 column 1 (char 0)
+# =========================================================
+--------------------------------------------------------------------------------
+[Line 39] Expecting value: line 1 column 1 (char 0)
+# 1. Basic IO
+--------------------------------------------------------------------------------
+[Line 40] Expecting value: line 1 column 1 (char 0)
+# =========================================================
+--------------------------------------------------------------------------------
+[Line 41] Empty line
+
+--------------------------------------------------------------------------------
+[Line 42] Expecting value: line 1 column 1 (char 0)
+def iter_jsonl(path: str):
+--------------------------------------------------------------------------------
+[Line 43] Expecting value: line 1 column 1 (char 0)
+    with open(path, "r", encoding="utf-8") as f:
+--------------------------------------------------------------------------------
+[Line 44] Expecting value: line 1 column 1 (char 0)
+        for line in f:
+--------------------------------------------------------------------------------
+[Line 45] Expecting value: line 1 column 1 (char 0)
+            line = line.strip()
+--------------------------------------------------------------------------------
+[Line 46] Expecting value: line 1 column 1 (char 0)
+            if line:
+--------------------------------------------------------------------------------
+[Line 47] Expecting value: line 1 column 1 (char 0)
+                yield json.loads(line)
+--------------------------------------------------------------------------------
+[Line 48] Empty line
+
+--------------------------------------------------------------------------------
+[Line 49] Empty line
+
+--------------------------------------------------------------------------------
+[Line 50] Expecting value: line 1 column 1 (char 0)
+def load_done_pair_ids(output_path: str) -> Set[str]:
+--------------------------------------------------------------------------------
+[Line 51] Expecting value: line 1 column 1 (char 0)
+    done = set()
+--------------------------------------------------------------------------------
+[Line 52] Empty line
+
+--------------------------------------------------------------------------------
+[Line 53] Expecting value: line 1 column 1 (char 0)
+    if not os.path.exists(output_path):
+--------------------------------------------------------------------------------
+[Line 54] Expecting value: line 1 column 1 (char 0)
+        return done
+--------------------------------------------------------------------------------
+[Line 55] Empty line
+
+--------------------------------------------------------------------------------
+[Line 56] Expecting value: line 1 column 1 (char 0)
+    with open(output_path, "r", encoding="utf-8") as f:
+--------------------------------------------------------------------------------
+[Line 57] Expecting value: line 1 column 1 (char 0)
+        for line in f:
+--------------------------------------------------------------------------------
+[Line 58] Expecting value: line 1 column 1 (char 0)
+            line = line.strip()
+--------------------------------------------------------------------------------
+[Line 59] Expecting value: line 1 column 1 (char 0)
+            if not line:
+--------------------------------------------------------------------------------
+[Line 60] Expecting value: line 1 column 1 (char 0)
+                continue
+--------------------------------------------------------------------------------
+[Line 61] Empty line
+
+--------------------------------------------------------------------------------
+[Line 62] Expecting value: line 1 column 1 (char 0)
+            try:
+--------------------------------------------------------------------------------
+[Line 63] Expecting value: line 1 column 1 (char 0)
+                x = json.loads(line)
+--------------------------------------------------------------------------------
+[Line 64] Expecting value: line 1 column 1 (char 0)
+                done.add(x["pair_id"])
+--------------------------------------------------------------------------------
+[Line 65] Expecting value: line 1 column 1 (char 0)
+            except Exception:
+--------------------------------------------------------------------------------
+[Line 66] Expecting value: line 1 column 1 (char 0)
+                continue
+--------------------------------------------------------------------------------
+[Line 67] Empty line
+
+--------------------------------------------------------------------------------
+[Line 68] Expecting value: line 1 column 1 (char 0)
+    return done
+--------------------------------------------------------------------------------
+[Line 69] Empty line
+
+--------------------------------------------------------------------------------
+[Line 70] Empty line
+
+--------------------------------------------------------------------------------
+[Line 71] Expecting value: line 1 column 1 (char 0)
+def batched(lst: List[Any], batch_size: int):
+--------------------------------------------------------------------------------
+[Line 72] Expecting value: line 1 column 1 (char 0)
+    for i in range(0, len(lst), batch_size):
+--------------------------------------------------------------------------------
+[Line 73] Expecting value: line 1 column 1 (char 0)
+        yield lst[i:i + batch_size]
+--------------------------------------------------------------------------------
+[Line 74] Empty line
+
+--------------------------------------------------------------------------------
+[Line 75] Empty line
+
+--------------------------------------------------------------------------------
+[Line 76] Expecting value: line 1 column 1 (char 0)
+# =========================================================
+--------------------------------------------------------------------------------
+[Line 77] Expecting value: line 1 column 1 (char 0)
+# 2. Rank1 reranker
+--------------------------------------------------------------------------------
+[Line 78] Expecting value: line 1 column 1 (char 0)
+# =========================================================
+--------------------------------------------------------------------------------
+[Line 79] Empty line
+
+--------------------------------------------------------------------------------
+[Line 80] Expecting value: line 1 column 1 (char 0)
+class Rank1Reranker:
+--------------------------------------------------------------------------------
+[Line 81] Extra data: line 1 column 3 (char 2)
+    """
+--------------------------------------------------------------------------------
+[Line 82] Expecting value: line 1 column 1 (char 0)
+    Rank1-style pointwise reasoning reranker.
+--------------------------------------------------------------------------------
+[Line 83] Empty line
+
+--------------------------------------------------------------------------------
+[Line 84] Expecting value: line 1 column 1 (char 0)
+    Core logic:
+--------------------------------------------------------------------------------
+[Line 85] Extra data: line 1 column 2 (char 1)
+    1. Build prompt: query + passage + <think>
+--------------------------------------------------------------------------------
+[Line 86] Extra data: line 1 column 2 (char 1)
+    2. Generate reasoning until '</think> true' or '</think> false'
+--------------------------------------------------------------------------------
+[Line 87] Extra data: line 1 column 2 (char 1)
+    3. Use logprobs of ' true' and ' false' to compute relevance score
+--------------------------------------------------------------------------------
+[Line 88] Extra data: line 1 column 3 (char 2)
+    """
+--------------------------------------------------------------------------------
+[Line 89] Empty line
+
+--------------------------------------------------------------------------------
+[Line 90] Expecting value: line 1 column 1 (char 0)
+    def __init__(
+--------------------------------------------------------------------------------
+[Line 91] Expecting value: line 1 column 1 (char 0)
+        self,
+--------------------------------------------------------------------------------
+[Line 92] Expecting value: line 1 column 1 (char 0)
+        model_name_or_path: str,
+--------------------------------------------------------------------------------
+[Line 93] Expecting value: line 1 column 1 (char 0)
+        tensor_parallel_size: int = 2,
+--------------------------------------------------------------------------------
+[Line 94] Expecting value: line 1 column 1 (char 0)
+        context_size: int = 16000,
+--------------------------------------------------------------------------------
+[Line 95] Expecting value: line 1 column 1 (char 0)
+        max_output_tokens: int = 1024,
+--------------------------------------------------------------------------------
+[Line 96] Expecting value: line 1 column 1 (char 0)
+        dtype: str = "bfloat16",
+--------------------------------------------------------------------------------
+[Line 97] Expecting value: line 1 column 1 (char 0)
+        gpu_memory_utilization: float = 0.90,
+--------------------------------------------------------------------------------
+[Line 98] Expecting value: line 1 column 1 (char 0)
+        distributed_executor_backend: str = "mp",
+--------------------------------------------------------------------------------
+[Line 99] Expecting value: line 1 column 1 (char 0)
+        force_fix_incomplete: bool = True,
+--------------------------------------------------------------------------------
+[Line 100] Expecting value: line 1 column 1 (char 0)
+    ):
+--------------------------------------------------------------------------------
+[Line 101] Expecting value: line 1 column 1 (char 0)
+        self.model_name_or_path = model_name_or_path
+--------------------------------------------------------------------------------
+[Line 102] Expecting value: line 1 column 1 (char 0)
+        self.context_size = context_size
+--------------------------------------------------------------------------------
+[Line 103] Expecting value: line 1 column 1 (char 0)
+        self.max_output_tokens = max_output_tokens
+--------------------------------------------------------------------------------
+[Line 104] Expecting value: line 1 column 1 (char 0)
+        self.force_fix_incomplete = force_fix_incomplete
+--------------------------------------------------------------------------------
+[Line 105] Empty line
+
+--------------------------------------------------------------------------------
+[Line 106] Expecting value: line 1 column 1 (char 0)
+        self.tokenizer = AutoTokenizer.from_pretrained(
+--------------------------------------------------------------------------------
+[Line 107] Expecting value: line 1 column 1 (char 0)
+            model_name_or_path,
+--------------------------------------------------------------------------------
+[Line 108] Expecting value: line 1 column 1 (char 0)
+            trust_remote_code=True,
+--------------------------------------------------------------------------------
+[Line 109] Expecting value: line 1 column 1 (char 0)
+            use_fast=False,
+--------------------------------------------------------------------------------
+[Line 110] Expecting value: line 1 column 1 (char 0)
+        )
+--------------------------------------------------------------------------------
+[Line 111] Expecting value: line 1 column 1 (char 0)
+        self.tokenizer.padding_side = "left"
+--------------------------------------------------------------------------------
+[Line 112] Empty line
+
+--------------------------------------------------------------------------------
+[Line 113] Expecting value: line 1 column 1 (char 0)
+        if self.tokenizer.pad_token is None:
+--------------------------------------------------------------------------------
+[Line 114] Expecting value: line 1 column 1 (char 0)
+            self.tokenizer.pad_token = self.tokenizer.eos_token
+--------------------------------------------------------------------------------
+[Line 115] Empty line
+
+--------------------------------------------------------------------------------
+[Line 116] Expecting value: line 1 column 1 (char 0)
+        # Rank1 官方逻辑使用 " true" 和 " false" 两个 token 的 logprobs
+--------------------------------------------------------------------------------
+[Line 117] Expecting value: line 1 column 1 (char 0)
+        self.true_token = self.tokenizer(
+--------------------------------------------------------------------------------
+[Line 118] Extra data: line 1 column 8 (char 7)
+            " true",
+--------------------------------------------------------------------------------
+[Line 119] Expecting value: line 1 column 1 (char 0)
+            add_special_tokens=False
+--------------------------------------------------------------------------------
+[Line 120] Expecting value: line 1 column 1 (char 0)
+        ).input_ids[0]
+--------------------------------------------------------------------------------
+[Line 121] Empty line
+
+--------------------------------------------------------------------------------
+[Line 122] Expecting value: line 1 column 1 (char 0)
+        self.false_token = self.tokenizer(
+--------------------------------------------------------------------------------
+[Line 123] Extra data: line 1 column 9 (char 8)
+            " false",
+--------------------------------------------------------------------------------
+[Line 124] Expecting value: line 1 column 1 (char 0)
+            add_special_tokens=False
+--------------------------------------------------------------------------------
+[Line 125] Expecting value: line 1 column 1 (char 0)
+        ).input_ids[0]
+--------------------------------------------------------------------------------
+[Line 126] Empty line
+
+--------------------------------------------------------------------------------
+[Line 127] Expecting value: line 1 column 1 (char 0)
+        print(f"true_token id: {self.true_token}")
+--------------------------------------------------------------------------------
+[Line 128] Expecting value: line 1 column 1 (char 0)
+        print(f"false_token id: {self.false_token}")
+--------------------------------------------------------------------------------
+[Line 129] Empty line
+
+--------------------------------------------------------------------------------
+[Line 130] Expecting value: line 1 column 1 (char 0)
+        self.model = LLM(
+--------------------------------------------------------------------------------
+[Line 131] Expecting value: line 1 column 1 (char 0)
+            model=model_name_or_path,
+--------------------------------------------------------------------------------
+[Line 132] Expecting value: line 1 column 1 (char 0)
+            tensor_parallel_size=tensor_parallel_size,
+--------------------------------------------------------------------------------
+[Line 133] Expecting value: line 1 column 1 (char 0)
+            trust_remote_code=True,
+--------------------------------------------------------------------------------
+[Line 134] Expecting value: line 1 column 1 (char 0)
+            max_model_len=context_size,
+--------------------------------------------------------------------------------
+[Line 135] Expecting value: line 1 column 1 (char 0)
+            gpu_memory_utilization=gpu_memory_utilization,
+--------------------------------------------------------------------------------
+[Line 136] Expecting value: line 1 column 1 (char 0)
+            dtype=dtype,
+--------------------------------------------------------------------------------
+[Line 137] Expecting value: line 1 column 1 (char 0)
+            distributed_executor_backend=distributed_executor_backend,
+--------------------------------------------------------------------------------
+[Line 138] Expecting value: line 1 column 1 (char 0)
+            tokenizer_mode="slow",
+--------------------------------------------------------------------------------
+[Line 139] Expecting value: line 1 column 1 (char 0)
+        )
+--------------------------------------------------------------------------------
+[Line 140] Empty line
+
+--------------------------------------------------------------------------------
+[Line 141] Expecting value: line 1 column 1 (char 0)
+        # 官方 Rank1 使用:
+--------------------------------------------------------------------------------
+[Line 142] Expecting value: line 1 column 1 (char 0)
+        # temperature=0, logprobs=20,
+--------------------------------------------------------------------------------
+[Line 143] Expecting value: line 1 column 1 (char 0)
+        # stop=["</think> true", "</think> false"],
+--------------------------------------------------------------------------------
+[Line 144] Expecting value: line 1 column 1 (char 0)
+        # skip_special_tokens=False
+--------------------------------------------------------------------------------
+[Line 145] Expecting value: line 1 column 1 (char 0)
+        self.sampling_params = SamplingParams(
+--------------------------------------------------------------------------------
+[Line 146] Expecting value: line 1 column 1 (char 0)
+            temperature=0,
+--------------------------------------------------------------------------------
+[Line 147] Expecting value: line 1 column 1 (char 0)
+            max_tokens=max_output_tokens,
+--------------------------------------------------------------------------------
+[Line 148] Expecting value: line 1 column 1 (char 0)
+            logprobs=20,
+--------------------------------------------------------------------------------
+[Line 149] Expecting value: line 1 column 1 (char 0)
+            stop=["</think> true", "</think> false"],
+--------------------------------------------------------------------------------
+[Line 150] Expecting value: line 1 column 1 (char 0)
+            skip_special_tokens=False,
+--------------------------------------------------------------------------------
+[Line 151] Expecting value: line 1 column 1 (char 0)
+        )
+--------------------------------------------------------------------------------
+[Line 152] Empty line
+
+--------------------------------------------------------------------------------
+[Line 153] Expecting value: line 1 column 1 (char 0)
+        self.force_sampling_params = SamplingParams(
+--------------------------------------------------------------------------------
+[Line 154] Expecting value: line 1 column 1 (char 0)
+            temperature=0,
+--------------------------------------------------------------------------------
+[Line 155] Expecting value: line 1 column 1 (char 0)
+            max_tokens=1,
+--------------------------------------------------------------------------------
+[Line 156] Expecting value: line 1 column 1 (char 0)
+            logprobs=20,
+--------------------------------------------------------------------------------
+[Line 157] Expecting value: line 1 column 1 (char 0)
+            allowed_token_ids=[self.true_token, self.false_token],
+--------------------------------------------------------------------------------
+[Line 158] Expecting value: line 1 column 1 (char 0)
+            skip_special_tokens=False,
+--------------------------------------------------------------------------------
+[Line 159] Expecting value: line 1 column 1 (char 0)
+        )
+--------------------------------------------------------------------------------
+[Line 160] Empty line
+
+--------------------------------------------------------------------------------
+[Line 161] Expecting value: line 1 column 1 (char 0)
+    def build_prompt(
+--------------------------------------------------------------------------------
+[Line 162] Expecting value: line 1 column 1 (char 0)
+        self,
+--------------------------------------------------------------------------------
+[Line 163] Expecting value: line 1 column 1 (char 0)
+        query: str,
+--------------------------------------------------------------------------------
+[Line 164] Expecting value: line 1 column 1 (char 0)
+        passage: str,
+--------------------------------------------------------------------------------
+[Line 165] Expecting value: line 1 column 1 (char 0)
+        task_instruction: str = "",
+--------------------------------------------------------------------------------
+[Line 166] Expecting value: line 1 column 1 (char 0)
+    ) -> str:
+--------------------------------------------------------------------------------
+[Line 167] Extra data: line 1 column 3 (char 2)
+        """
+--------------------------------------------------------------------------------
+[Line 168] Expecting value: line 1 column 1 (char 0)
+        Rank1 官方 prompt 形式：
+--------------------------------------------------------------------------------
+[Line 169] Expecting value: line 1 column 1 (char 0)
+        Determine if the following passage is relevant to the query.
+--------------------------------------------------------------------------------
+[Line 170] Expecting value: line 1 column 1 (char 0)
+        Answer only with 'true' or 'false'.
+--------------------------------------------------------------------------------
+[Line 171] Expecting value: line 1 column 1 (char 0)
+        Query: ...
+--------------------------------------------------------------------------------
+[Line 172] Expecting value: line 1 column 1 (char 0)
+        Passage: ...
+--------------------------------------------------------------------------------
+[Line 173] Expecting value: line 1 column 1 (char 0)
+        <think>
+--------------------------------------------------------------------------------
+[Line 174] Extra data: line 1 column 3 (char 2)
+        """
+--------------------------------------------------------------------------------
+[Line 175] Expecting value: line 1 column 1 (char 0)
+        query = fix_text(str(query).strip())
+--------------------------------------------------------------------------------
+[Line 176] Expecting value: line 1 column 1 (char 0)
+        passage = fix_text(str(passage).strip())
+--------------------------------------------------------------------------------
+[Line 177] Empty line
+
+--------------------------------------------------------------------------------
+[Line 178] Expecting value: line 1 column 1 (char 0)
+        if task_instruction:
+--------------------------------------------------------------------------------
+[Line 179] Expecting value: line 1 column 1 (char 0)
+            query = f"{query}\nInstruction: {task_instruction.strip()}"
+--------------------------------------------------------------------------------
+[Line 180] Empty line
+
+--------------------------------------------------------------------------------
+[Line 181] Expecting value: line 1 column 1 (char 0)
+        prompt = (
+--------------------------------------------------------------------------------
+[Line 184] Expecting value: line 1 column 1 (char 0)
+            f"Query: {query}\n"
+--------------------------------------------------------------------------------
+[Line 185] Expecting value: line 1 column 1 (char 0)
+            f"Passage: {passage}\n"
+--------------------------------------------------------------------------------
+[Line 187] Expecting value: line 1 column 1 (char 0)
+        )
+--------------------------------------------------------------------------------
+[Line 188] Empty line
+
+--------------------------------------------------------------------------------
+[Line 189] Expecting value: line 1 column 1 (char 0)
+        return prompt
+--------------------------------------------------------------------------------
+[Line 190] Empty line
+
+--------------------------------------------------------------------------------
+[Line 191] Expecting value: line 1 column 1 (char 0)
+    def _score_from_logprobs(self, final_logprobs) -> float:
+--------------------------------------------------------------------------------
+[Line 192] Extra data: line 1 column 3 (char 2)
+        """
+--------------------------------------------------------------------------------
+[Line 193] Expecting value: line 1 column 1 (char 0)
+        score = p(true) / (p(true) + p(false))
+--------------------------------------------------------------------------------
+[Line 194] Extra data: line 1 column 3 (char 2)
+        """
+--------------------------------------------------------------------------------
+[Line 195] Expecting value: line 1 column 1 (char 0)
+        if final_logprobs is None:
+--------------------------------------------------------------------------------
+[Line 196] Expecting value: line 1 column 1 (char 0)
+            return 0.5
+--------------------------------------------------------------------------------
+[Line 197] Empty line
+
+--------------------------------------------------------------------------------
+[Line 198] Expecting value: line 1 column 1 (char 0)
+        if self.true_token not in final_logprobs or self.false_token not in final_logprobs:
+--------------------------------------------------------------------------------
+[Line 199] Expecting value: line 1 column 1 (char 0)
+            return 0.5
+--------------------------------------------------------------------------------
+[Line 200] Empty line
+
+--------------------------------------------------------------------------------
+[Line 201] Extra data: line 1 column 5 (char 4)
+        true_logprob = final_logprobs[self.true_token].logprob
+--------------------------------------------------------------------------------
+[Line 202] Extra data: line 1 column 6 (char 5)
+        false_logprob = final_logprobs[self.false_token].logprob
+--------------------------------------------------------------------------------
+[Line 203] Empty line
+
+--------------------------------------------------------------------------------
+[Line 204] Extra data: line 1 column 5 (char 4)
+        true_score = math.exp(true_logprob)
+--------------------------------------------------------------------------------
+[Line 205] Extra data: line 1 column 6 (char 5)
+        false_score = math.exp(false_logprob)
+--------------------------------------------------------------------------------
+[Line 206] Empty line
+
+--------------------------------------------------------------------------------
+[Line 207] Expecting value: line 1 column 1 (char 0)
+        return true_score / (true_score + false_score + 1e-12)
+--------------------------------------------------------------------------------
+[Line 208] Empty line
+
+--------------------------------------------------------------------------------
+[Line 209] Expecting value: line 1 column 1 (char 0)
+    def _clean_incomplete_text(self, text: str) -> str:
+--------------------------------------------------------------------------------
+[Line 210] Extra data: line 1 column 3 (char 2)
+        """
+--------------------------------------------------------------------------------
+[Line 211] Expecting value: line 1 column 1 (char 0)
+        如果模型没有正常生成 </think> true/false，
+--------------------------------------------------------------------------------
+[Line 212] Expecting value: line 1 column 1 (char 0)
+        官方逻辑会截断到最后一个完整句子，再强制补 </think> 让模型输出 true/false。
+--------------------------------------------------------------------------------
+[Line 213] Extra data: line 1 column 3 (char 2)
+        """
+--------------------------------------------------------------------------------
+[Line 214] Expecting value: line 1 column 1 (char 0)
+        text = text.rstrip()
+--------------------------------------------------------------------------------
+[Line 215] Empty line
+
+--------------------------------------------------------------------------------
+[Line 216] Expecting value: line 1 column 1 (char 0)
+        if not text.endswith((".", "!", "?")):
+--------------------------------------------------------------------------------
+[Line 217] Expecting value: line 1 column 1 (char 0)
+            last_punct = max(text.rfind("."), text.rfind("!"), text.rfind("?"))
+--------------------------------------------------------------------------------
+[Line 218] Expecting value: line 1 column 1 (char 0)
+            if last_punct != -1:
+--------------------------------------------------------------------------------
+[Line 219] Expecting value: line 1 column 1 (char 0)
+                text = text[:last_punct + 1]
+--------------------------------------------------------------------------------
+[Line 220] Empty line
+
+--------------------------------------------------------------------------------
+[Line 221] Expecting value: line 1 column 1 (char 0)
+        return text.strip()
+--------------------------------------------------------------------------------
+[Line 222] Empty line
+
+--------------------------------------------------------------------------------
+[Line 223] Expecting value: line 1 column 1 (char 0)
+    def _fix_incomplete_responses(
+--------------------------------------------------------------------------------
+[Line 224] Expecting value: line 1 column 1 (char 0)
+        self,
+--------------------------------------------------------------------------------
+[Line 225] Expecting value: line 1 column 1 (char 0)
+        prompts: List[str],
+--------------------------------------------------------------------------------
+[Line 226] Expecting value: line 1 column 1 (char 0)
+        generated_texts: List[str],
+--------------------------------------------------------------------------------
+[Line 227] Expecting value: line 1 column 1 (char 0)
+    ) -> Tuple[List[str], List[float]]:
+--------------------------------------------------------------------------------
+[Line 228] Extra data: line 1 column 3 (char 2)
+        """
+--------------------------------------------------------------------------------
+[Line 229] Expecting value: line 1 column 1 (char 0)
+        对没有得到 true/false logprobs 的样本进行修复：
+--------------------------------------------------------------------------------
+[Line 230] Expecting value: line 1 column 1 (char 0)
+        prompt + generated_text + </think>，然后只允许生成 true/false。
+--------------------------------------------------------------------------------
+[Line 231] Extra data: line 1 column 3 (char 2)
+        """
+--------------------------------------------------------------------------------
+[Line 232] Expecting value: line 1 column 1 (char 0)
+        fixed_prompts = []
+--------------------------------------------------------------------------------
+[Line 233] Empty line
+
+--------------------------------------------------------------------------------
+[Line 234] Expecting value: line 1 column 1 (char 0)
+        for prompt, text in zip(prompts, generated_texts):
+--------------------------------------------------------------------------------
+[Line 235] Expecting value: line 1 column 1 (char 0)
+            cleaned_text = self._clean_incomplete_text(text)
+--------------------------------------------------------------------------------
+[Line 236] Expecting value: line 1 column 1 (char 0)
+            fixed_prompts.append(f"{prompt}\n{cleaned_text}\n</think>")
+--------------------------------------------------------------------------------
+[Line 237] Empty line
+
+--------------------------------------------------------------------------------
+[Line 238] Expecting value: line 1 column 1 (char 0)
+        outputs = self.model.generate(
+--------------------------------------------------------------------------------
+[Line 239] Expecting value: line 1 column 1 (char 0)
+            fixed_prompts,
+--------------------------------------------------------------------------------
+[Line 240] Expecting value: line 1 column 1 (char 0)
+            self.force_sampling_params,
+--------------------------------------------------------------------------------
+[Line 241] Expecting value: line 1 column 1 (char 0)
+            use_tqdm=False,
+--------------------------------------------------------------------------------
+[Line 242] Expecting value: line 1 column 1 (char 0)
+        )
+--------------------------------------------------------------------------------
+[Line 243] Empty line
+
+--------------------------------------------------------------------------------
+[Line 244] Expecting value: line 1 column 1 (char 0)
+        fixed_texts = []
+--------------------------------------------------------------------------------
+[Line 245] Expecting value: line 1 column 1 (char 0)
+        fixed_scores = []
+--------------------------------------------------------------------------------
+[Line 246] Empty line
+
+--------------------------------------------------------------------------------
+[Line 247] Expecting value: line 1 column 1 (char 0)
+        for output in outputs:
+--------------------------------------------------------------------------------
+[Line 248] Expecting value: line 1 column 1 (char 0)
+            text = output.outputs[0].text
+--------------------------------------------------------------------------------
+[Line 249] Expecting value: line 1 column 1 (char 0)
+            fixed_texts.append(text)
+--------------------------------------------------------------------------------
+[Line 250] Empty line
+
+--------------------------------------------------------------------------------
+[Line 251] Expecting value: line 1 column 1 (char 0)
+            try:
+--------------------------------------------------------------------------------
+[Line 252] Expecting value: line 1 column 1 (char 0)
+                final_logprobs = output.outputs[0].logprobs[-1]
+--------------------------------------------------------------------------------
+[Line 253] Expecting value: line 1 column 1 (char 0)
+                score = self._score_from_logprobs(final_logprobs)
+--------------------------------------------------------------------------------
+[Line 254] Expecting value: line 1 column 1 (char 0)
+            except Exception:
+--------------------------------------------------------------------------------
+[Line 255] Expecting value: line 1 column 1 (char 0)
+                score = 0.5
+--------------------------------------------------------------------------------
+[Line 256] Empty line
+
+--------------------------------------------------------------------------------
+[Line 257] Expecting value: line 1 column 1 (char 0)
+            fixed_scores.append(score)
+--------------------------------------------------------------------------------
+[Line 258] Empty line
+
+--------------------------------------------------------------------------------
+[Line 259] Expecting value: line 1 column 1 (char 0)
+        return fixed_texts, fixed_scores
+--------------------------------------------------------------------------------
+[Line 260] Empty line
+
+--------------------------------------------------------------------------------
+[Line 261] Expecting value: line 1 column 1 (char 0)
+    def compute_scores(
+--------------------------------------------------------------------------------
+[Line 262] Expecting value: line 1 column 1 (char 0)
+        self,
+--------------------------------------------------------------------------------
+[Line 263] Expecting value: line 1 column 1 (char 0)
+        pairs: List[Tuple[str, str]],
+--------------------------------------------------------------------------------
+[Line 264] Expecting value: line 1 column 1 (char 0)
+        task_instruction: str = "",
+--------------------------------------------------------------------------------
+[Line 265] Expecting value: line 1 column 1 (char 0)
+        save_debug: bool = False,
+--------------------------------------------------------------------------------
+[Line 266] Expecting value: line 1 column 1 (char 0)
+    ):
+--------------------------------------------------------------------------------
+[Line 267] Extra data: line 1 column 3 (char 2)
+        """
+--------------------------------------------------------------------------------
+[Line 268] Expecting value: line 1 column 1 (char 0)
+        pairs: [(query, passage), ...]
+--------------------------------------------------------------------------------
+[Line 269] Expecting value: line 1 column 1 (char 0)
+        return:
+--------------------------------------------------------------------------------
+[Line 270] Expecting value: line 1 column 1 (char 0)
+            scores
+--------------------------------------------------------------------------------
+[Line 271] Expecting value: line 1 column 1 (char 0)
+            debug_texts optional
+--------------------------------------------------------------------------------
+[Line 272] Extra data: line 1 column 3 (char 2)
+        """
+--------------------------------------------------------------------------------
+[Line 273] Expecting value: line 1 column 1 (char 0)
+        prompts = [
+--------------------------------------------------------------------------------
+[Line 274] Expecting value: line 1 column 1 (char 0)
+            self.build_prompt(query, passage, task_instruction=task_instruction)
+--------------------------------------------------------------------------------
+[Line 275] Expecting value: line 1 column 1 (char 0)
+            for query, passage in pairs
+--------------------------------------------------------------------------------
+[Line 276] Expecting value: line 1 column 1 (char 0)
+        ]
+--------------------------------------------------------------------------------
+[Line 277] Empty line
+
+--------------------------------------------------------------------------------
+[Line 278] Expecting value: line 1 column 1 (char 0)
+        outputs = self.model.generate(
+--------------------------------------------------------------------------------
+[Line 279] Expecting value: line 1 column 1 (char 0)
+            prompts,
+--------------------------------------------------------------------------------
+[Line 280] Expecting value: line 1 column 1 (char 0)
+            self.sampling_params,
+--------------------------------------------------------------------------------
+[Line 281] Expecting value: line 1 column 1 (char 0)
+            use_tqdm=False,
+--------------------------------------------------------------------------------
+[Line 282] Expecting value: line 1 column 1 (char 0)
+        )
+--------------------------------------------------------------------------------
+[Line 283] Empty line
+
+--------------------------------------------------------------------------------
+[Line 284] Expecting value: line 1 column 1 (char 0)
+        scores = [None] * len(outputs)
+--------------------------------------------------------------------------------
+[Line 285] Expecting value: line 1 column 1 (char 0)
+        texts = [None] * len(outputs)
+--------------------------------------------------------------------------------
+[Line 286] Empty line
+
+--------------------------------------------------------------------------------
+[Line 287] Expecting value: line 1 column 1 (char 0)
+        incomplete_prompts = []
+--------------------------------------------------------------------------------
+[Line 288] Expecting value: line 1 column 1 (char 0)
+        incomplete_texts = []
+--------------------------------------------------------------------------------
+[Line 289] Expecting value: line 1 column 1 (char 0)
+        incomplete_indices = []
+--------------------------------------------------------------------------------
+[Line 290] Empty line
+
+--------------------------------------------------------------------------------
+[Line 291] Expecting value: line 1 column 1 (char 0)
+        for i, output in enumerate(outputs):
+--------------------------------------------------------------------------------
+[Line 292] Expecting value: line 1 column 1 (char 0)
+            text = output.outputs[0].text
+--------------------------------------------------------------------------------
+[Line 293] Expecting value: line 1 column 1 (char 0)
+            texts[i] = text
+--------------------------------------------------------------------------------
+[Line 294] Empty line
+
+--------------------------------------------------------------------------------
+[Line 295] Expecting value: line 1 column 1 (char 0)
+            try:
+--------------------------------------------------------------------------------
+[Line 296] Expecting value: line 1 column 1 (char 0)
+                final_logprobs = output.outputs[0].logprobs[-1]
+--------------------------------------------------------------------------------
+[Line 297] Expecting value: line 1 column 1 (char 0)
+                score = self._score_from_logprobs(final_logprobs)
+--------------------------------------------------------------------------------
+[Line 298] Empty line
+
+--------------------------------------------------------------------------------
+[Line 299] Expecting value: line 1 column 1 (char 0)
+                # 如果 true/false 不在 logprobs 里，score 会是 0.5；
+--------------------------------------------------------------------------------
+[Line 300] Expecting value: line 1 column 1 (char 0)
+                # 这种情况下也尝试修复
+--------------------------------------------------------------------------------
+[Line 301] Expecting value: line 1 column 1 (char 0)
+                if score == 0.5 and self.force_fix_incomplete:
+--------------------------------------------------------------------------------
+[Line 302] Expecting value: line 1 column 1 (char 0)
+                    incomplete_prompts.append(prompts[i])
+--------------------------------------------------------------------------------
+[Line 303] Expecting value: line 1 column 1 (char 0)
+                    incomplete_texts.append(text)
+--------------------------------------------------------------------------------
+[Line 304] Expecting value: line 1 column 1 (char 0)
+                    incomplete_indices.append(i)
+--------------------------------------------------------------------------------
+[Line 305] Expecting value: line 1 column 1 (char 0)
+                else:
+--------------------------------------------------------------------------------
+[Line 306] Expecting value: line 1 column 1 (char 0)
+                    scores[i] = score
+--------------------------------------------------------------------------------
+[Line 307] Empty line
+
+--------------------------------------------------------------------------------
+[Line 308] Expecting value: line 1 column 1 (char 0)
+            except Exception:
+--------------------------------------------------------------------------------
+[Line 309] Expecting value: line 1 column 1 (char 0)
+                if self.force_fix_incomplete:
+--------------------------------------------------------------------------------
+[Line 310] Expecting value: line 1 column 1 (char 0)
+                    incomplete_prompts.append(prompts[i])
+--------------------------------------------------------------------------------
+[Line 311] Expecting value: line 1 column 1 (char 0)
+                    incomplete_texts.append(text)
+--------------------------------------------------------------------------------
+[Line 312] Expecting value: line 1 column 1 (char 0)
+                    incomplete_indices.append(i)
+--------------------------------------------------------------------------------
+[Line 313] Expecting value: line 1 column 1 (char 0)
+                else:
+--------------------------------------------------------------------------------
+[Line 314] Expecting value: line 1 column 1 (char 0)
+                    scores[i] = 0.5
+--------------------------------------------------------------------------------
+[Line 315] Empty line
+
+--------------------------------------------------------------------------------
+[Line 316] Expecting value: line 1 column 1 (char 0)
+        if incomplete_indices and self.force_fix_incomplete:
+--------------------------------------------------------------------------------
+[Line 317] Expecting value: line 1 column 1 (char 0)
+            fixed_texts, fixed_scores = self._fix_incomplete_responses(
+--------------------------------------------------------------------------------
+[Line 318] Expecting value: line 1 column 1 (char 0)
+                incomplete_prompts,
+--------------------------------------------------------------------------------
+[Line 319] Expecting value: line 1 column 1 (char 0)
+                incomplete_texts,
+--------------------------------------------------------------------------------
+[Line 320] Expecting value: line 1 column 1 (char 0)
+            )
+--------------------------------------------------------------------------------
+[Line 321] Empty line
+
+--------------------------------------------------------------------------------
+[Line 322] Expecting value: line 1 column 1 (char 0)
+            for idx, fixed_text, fixed_score in zip(
+--------------------------------------------------------------------------------
+[Line 323] Expecting value: line 1 column 1 (char 0)
+                incomplete_indices,
+--------------------------------------------------------------------------------
+[Line 324] Expecting value: line 1 column 1 (char 0)
+                fixed_texts,
+--------------------------------------------------------------------------------
+[Line 325] Expecting value: line 1 column 1 (char 0)
+                fixed_scores,
+--------------------------------------------------------------------------------
+[Line 326] Expecting value: line 1 column 1 (char 0)
+            ):
+--------------------------------------------------------------------------------
+[Line 327] Expecting value: line 1 column 1 (char 0)
+                texts[idx] = (texts[idx] or "") + "\n[FIXED]\n" + fixed_text
+--------------------------------------------------------------------------------
+[Line 328] Expecting value: line 1 column 1 (char 0)
+                scores[idx] = fixed_score
+--------------------------------------------------------------------------------
+[Line 329] Empty line
+
+--------------------------------------------------------------------------------
+[Line 330] Expecting value: line 1 column 1 (char 0)
+        # 最终兜底
+--------------------------------------------------------------------------------
+[Line 331] Expecting value: line 1 column 1 (char 0)
+        scores = [0.5 if s is None else float(s) for s in scores]
+--------------------------------------------------------------------------------
+[Line 332] Empty line
+
+--------------------------------------------------------------------------------
+[Line 333] Expecting value: line 1 column 1 (char 0)
+        if save_debug:
+--------------------------------------------------------------------------------
+[Line 334] Expecting value: line 1 column 1 (char 0)
+            return scores, texts
+--------------------------------------------------------------------------------
+[Line 335] Empty line
+
+--------------------------------------------------------------------------------
+[Line 336] Expecting value: line 1 column 1 (char 0)
+        return scores
+--------------------------------------------------------------------------------
+[Line 337] Empty line
+
+--------------------------------------------------------------------------------
+[Line 338] Empty line
+
+--------------------------------------------------------------------------------
+[Line 339] Expecting value: line 1 column 1 (char 0)
+# =========================================================
+--------------------------------------------------------------------------------
+[Line 340] Expecting value: line 1 column 1 (char 0)
+# 3. Rerank one sample
+--------------------------------------------------------------------------------
+[Line 341] Expecting value: line 1 column 1 (char 0)
+# =========================================================
+--------------------------------------------------------------------------------
+[Line 342] Empty line
+
+--------------------------------------------------------------------------------
+[Line 343] Expecting value: line 1 column 1 (char 0)
+def rerank_one_sample_rank1(
+--------------------------------------------------------------------------------
+[Line 344] Expecting value: line 1 column 1 (char 0)
+    sample: Dict[str, Any],
+--------------------------------------------------------------------------------
+[Line 345] Expecting value: line 1 column 1 (char 0)
+    reranker: Rank1Reranker,
+--------------------------------------------------------------------------------
+[Line 346] Expecting value: line 1 column 1 (char 0)
+    pair_batch_size: int,
+--------------------------------------------------------------------------------
+[Line 347] Expecting value: line 1 column 1 (char 0)
+    task_instruction: str,
+--------------------------------------------------------------------------------
+[Line 348] Expecting value: line 1 column 1 (char 0)
+    max_candidates: int,
+--------------------------------------------------------------------------------
+[Line 349] Expecting value: line 1 column 1 (char 0)
+    save_debug: bool,
+--------------------------------------------------------------------------------
+[Line 350] Expecting value: line 1 column 1 (char 0)
+) -> Dict[str, Any]:
+--------------------------------------------------------------------------------
+[Line 351] Expecting value: line 1 column 1 (char 0)
+    query_text = build_query_text(sample)
+--------------------------------------------------------------------------------
+[Line 352] Expecting value: line 1 column 1 (char 0)
+    evidences = sample.get("evidences", [])
+--------------------------------------------------------------------------------
+[Line 353] Empty line
+
+--------------------------------------------------------------------------------
+[Line 354] Expecting value: line 1 column 1 (char 0)
+    valid_items = []
+--------------------------------------------------------------------------------
+[Line 355] Empty line
+
+--------------------------------------------------------------------------------
+[Line 356] Expecting value: line 1 column 1 (char 0)
+    for ev in evidences:
+--------------------------------------------------------------------------------
+[Line 357] Expecting value: line 1 column 1 (char 0)
+        doc_text = build_doc_text(ev)
+--------------------------------------------------------------------------------
+[Line 358] Expecting value: line 1 column 1 (char 0)
+        if not doc_text:
+--------------------------------------------------------------------------------
+[Line 359] Expecting value: line 1 column 1 (char 0)
+            continue
+--------------------------------------------------------------------------------
+[Line 360] Empty line
+
+--------------------------------------------------------------------------------
+[Line 361] Expecting value: line 1 column 1 (char 0)
+        valid_items.append((ev, doc_text))
+--------------------------------------------------------------------------------
+[Line 362] Empty line
+
+--------------------------------------------------------------------------------
+[Line 363] Expecting value: line 1 column 1 (char 0)
+    # 可选：只重排前 K 个候选。默认 -1 表示全部候选。
+--------------------------------------------------------------------------------
+[Line 364] Expecting value: line 1 column 1 (char 0)
+    # 如果只重排前 K，剩余候选按原始顺序接在后面，给极低 score。
+--------------------------------------------------------------------------------
+[Line 365] Expecting value: line 1 column 1 (char 0)
+    if max_candidates is not None and max_candidates > 0:
+--------------------------------------------------------------------------------
+[Line 366] Expecting value: line 1 column 1 (char 0)
+        rerank_items = valid_items[:max_candidates]
+--------------------------------------------------------------------------------
+[Line 367] Expecting value: line 1 column 1 (char 0)
+        tail_items = valid_items[max_candidates:]
+--------------------------------------------------------------------------------
+[Line 368] Expecting value: line 1 column 1 (char 0)
+    else:
+--------------------------------------------------------------------------------
+[Line 369] Expecting value: line 1 column 1 (char 0)
+        rerank_items = valid_items
+--------------------------------------------------------------------------------
+[Line 370] Expecting value: line 1 column 1 (char 0)
+        tail_items = []
+--------------------------------------------------------------------------------
+[Line 371] Empty line
+
+--------------------------------------------------------------------------------
+[Line 372] Expecting value: line 1 column 1 (char 0)
+    scored = []
+--------------------------------------------------------------------------------
+[Line 373] Expecting value: line 1 column 1 (char 0)
+    debug_outputs = []
+--------------------------------------------------------------------------------
+[Line 374] Empty line
+
+--------------------------------------------------------------------------------
+[Line 375] Expecting value: line 1 column 1 (char 0)
+    for chunk in batched(rerank_items, pair_batch_size):
+--------------------------------------------------------------------------------
+[Line 376] Expecting value: line 1 column 1 (char 0)
+        pairs = [
+--------------------------------------------------------------------------------
+[Line 377] Expecting value: line 1 column 1 (char 0)
+            (query_text, doc_text)
+--------------------------------------------------------------------------------
+[Line 378] Expecting value: line 1 column 1 (char 0)
+            for ev, doc_text in chunk
+--------------------------------------------------------------------------------
+[Line 379] Expecting value: line 1 column 1 (char 0)
+        ]
+--------------------------------------------------------------------------------
+[Line 380] Empty line
+
+--------------------------------------------------------------------------------
+[Line 381] Expecting value: line 1 column 1 (char 0)
+        if save_debug:
+--------------------------------------------------------------------------------
+[Line 382] Expecting value: line 1 column 1 (char 0)
+            scores, texts = reranker.compute_scores(
+--------------------------------------------------------------------------------
+[Line 383] Expecting value: line 1 column 1 (char 0)
+                pairs,
+--------------------------------------------------------------------------------
+[Line 384] Expecting value: line 1 column 1 (char 0)
+                task_instruction=task_instruction,
+--------------------------------------------------------------------------------
+[Line 385] Expecting value: line 1 column 1 (char 0)
+                save_debug=True,
+--------------------------------------------------------------------------------
+[Line 386] Expecting value: line 1 column 1 (char 0)
+            )
+--------------------------------------------------------------------------------
+[Line 387] Expecting value: line 1 column 1 (char 0)
+        else:
+--------------------------------------------------------------------------------
+[Line 388] Expecting value: line 1 column 1 (char 0)
+            scores = reranker.compute_scores(
+--------------------------------------------------------------------------------
+[Line 389] Expecting value: line 1 column 1 (char 0)
+                pairs,
+--------------------------------------------------------------------------------
+[Line 390] Expecting value: line 1 column 1 (char 0)
+                task_instruction=task_instruction,
+--------------------------------------------------------------------------------
+[Line 391] Expecting value: line 1 column 1 (char 0)
+                save_debug=False,
+--------------------------------------------------------------------------------
+[Line 392] Expecting value: line 1 column 1 (char 0)
+            )
+--------------------------------------------------------------------------------
+[Line 393] Expecting value: line 1 column 1 (char 0)
+            texts = None
+--------------------------------------------------------------------------------
+[Line 394] Empty line
+
+--------------------------------------------------------------------------------
+[Line 395] Expecting value: line 1 column 1 (char 0)
+        if len(scores) != len(chunk):
+--------------------------------------------------------------------------------
+[Line 396] Expecting value: line 1 column 1 (char 0)
+            raise ValueError(
+--------------------------------------------------------------------------------
+[Line 397] Expecting value: line 1 column 1 (char 0)
+                f"Score number mismatch: got {len(scores)} scores for {len(chunk)} pairs."
+--------------------------------------------------------------------------------
+[Line 398] Expecting value: line 1 column 1 (char 0)
+            )
+--------------------------------------------------------------------------------
+[Line 399] Empty line
+
+--------------------------------------------------------------------------------
+[Line 400] Expecting value: line 1 column 1 (char 0)
+        for idx, ((ev, _), score) in enumerate(zip(chunk, scores)):
+--------------------------------------------------------------------------------
+[Line 401] Expecting value: line 1 column 1 (char 0)
+            item = {
+--------------------------------------------------------------------------------
+[Line 402] Extra data: line 1 column 14 (char 13)
+                "evidence_id": ev["evidence_id"],
+--------------------------------------------------------------------------------
+[Line 403] Extra data: line 1 column 8 (char 7)
+                "score": float(score),
+--------------------------------------------------------------------------------
+[Line 404] Extra data: line 1 column 8 (char 7)
+                "label": bool(ev.get("label", False)),
+--------------------------------------------------------------------------------
+[Line 405] Expecting value: line 1 column 1 (char 0)
+            }
+--------------------------------------------------------------------------------
+[Line 406] Empty line
+
+--------------------------------------------------------------------------------
+[Line 407] Expecting value: line 1 column 1 (char 0)
+            scored.append(item)
+--------------------------------------------------------------------------------
+[Line 408] Empty line
+
+--------------------------------------------------------------------------------
+[Line 409] Expecting value: line 1 column 1 (char 0)
+            if save_debug and texts is not None:
+--------------------------------------------------------------------------------
+[Line 410] Expecting value: line 1 column 1 (char 0)
+                debug_outputs.append({
+--------------------------------------------------------------------------------
+[Line 411] Extra data: line 1 column 14 (char 13)
+                    "evidence_id": ev["evidence_id"],
+--------------------------------------------------------------------------------
+[Line 412] Extra data: line 1 column 8 (char 7)
+                    "score": float(score),
+--------------------------------------------------------------------------------
+[Line 413] Extra data: line 1 column 9 (char 8)
+                    "output": texts[idx],
+--------------------------------------------------------------------------------
+[Line 414] Expecting value: line 1 column 1 (char 0)
+                })
+--------------------------------------------------------------------------------
+[Line 415] Empty line
+
+--------------------------------------------------------------------------------
+[Line 416] Expecting value: line 1 column 1 (char 0)
+    # 对没有进入 Rank1 打分的 tail candidates，保留但给很低分
+--------------------------------------------------------------------------------
+[Line 417] Expecting value: line 1 column 1 (char 0)
+    for tail_rank, (ev, _) in enumerate(tail_items):
+--------------------------------------------------------------------------------
+[Line 418] Expecting value: line 1 column 1 (char 0)
+        scored.append({
+--------------------------------------------------------------------------------
+[Line 419] Extra data: line 1 column 14 (char 13)
+            "evidence_id": ev["evidence_id"],
+--------------------------------------------------------------------------------
+[Line 420] Extra data: line 1 column 8 (char 7)
+            "score": -1.0 - tail_rank * 1e-6,
+--------------------------------------------------------------------------------
+[Line 421] Extra data: line 1 column 8 (char 7)
+            "label": bool(ev.get("label", False)),
+--------------------------------------------------------------------------------
+[Line 422] Expecting value: line 1 column 1 (char 0)
+        })
+--------------------------------------------------------------------------------
+[Line 423] Empty line
+
+--------------------------------------------------------------------------------
+[Line 424] Expecting value: line 1 column 1 (char 0)
+    scored.sort(key=lambda x: x["score"], reverse=True)
+--------------------------------------------------------------------------------
+[Line 425] Empty line
+
+--------------------------------------------------------------------------------
+[Line 426] Expecting value: line 1 column 1 (char 0)
+    for rank, item in enumerate(scored, start=1):
+--------------------------------------------------------------------------------
+[Line 427] Expecting value: line 1 column 1 (char 0)
+        item["rank"] = rank
+--------------------------------------------------------------------------------
+[Line 428] Empty line
+
+--------------------------------------------------------------------------------
+[Line 429] Expecting value: line 1 column 1 (char 0)
+    output = {
+--------------------------------------------------------------------------------
+[Line 430] Extra data: line 1 column 10 (char 9)
+        "pair_id": sample["pair_id"],
+--------------------------------------------------------------------------------
+[Line 431] Extra data: line 1 column 10 (char 9)
+        "results": scored,
+--------------------------------------------------------------------------------
+[Line 432] Expecting value: line 1 column 1 (char 0)
+    }
+--------------------------------------------------------------------------------
+[Line 433] Empty line
+
+--------------------------------------------------------------------------------
+[Line 434] Expecting value: line 1 column 1 (char 0)
+    if save_debug:
+--------------------------------------------------------------------------------
+[Line 435] Expecting value: line 1 column 1 (char 0)
+        output["debug_outputs"] = debug_outputs
+--------------------------------------------------------------------------------
+[Line 436] Empty line
+
+--------------------------------------------------------------------------------
+[Line 437] Expecting value: line 1 column 1 (char 0)
+    return output
+--------------------------------------------------------------------------------
+[Line 438] Empty line
+
+--------------------------------------------------------------------------------
+[Line 439] Empty line
+
+--------------------------------------------------------------------------------
+[Line 440] Expecting value: line 1 column 1 (char 0)
+# =========================================================
+--------------------------------------------------------------------------------
+[Line 441] Expecting value: line 1 column 1 (char 0)
+# 4. Args
+--------------------------------------------------------------------------------
+[Line 442] Expecting value: line 1 column 1 (char 0)
+# =========================================================
+--------------------------------------------------------------------------------
+[Line 443] Empty line
+
+--------------------------------------------------------------------------------
+[Line 444] Expecting value: line 1 column 1 (char 0)
+def parse_args():
+--------------------------------------------------------------------------------
+[Line 445] Expecting value: line 1 column 1 (char 0)
+    parser = argparse.ArgumentParser()
+--------------------------------------------------------------------------------
+[Line 446] Empty line
+
+--------------------------------------------------------------------------------
+[Line 447] Expecting value: line 1 column 1 (char 0)
+    # Paths
+--------------------------------------------------------------------------------
+[Line 448] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 449] Extra data: line 1 column 15 (char 14)
+        "--input_path",
+--------------------------------------------------------------------------------
+[Line 450] Expecting value: line 1 column 1 (char 0)
+        type=str,
+--------------------------------------------------------------------------------
+[Line 451] Expecting value: line 1 column 1 (char 0)
+        default="dataset/test_099_dedup.jsonl",
+--------------------------------------------------------------------------------
+[Line 452] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 453] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 454] Extra data: line 1 column 15 (char 14)
+        "--output_dir",
+--------------------------------------------------------------------------------
+[Line 455] Expecting value: line 1 column 1 (char 0)
+        type=str,
+--------------------------------------------------------------------------------
+[Line 456] Expecting value: line 1 column 1 (char 0)
+        default="output/baseline_v2",
+--------------------------------------------------------------------------------
+[Line 457] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 458] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 459] Extra data: line 1 column 16 (char 15)
+        "--output_name",
+--------------------------------------------------------------------------------
+[Line 460] Expecting value: line 1 column 1 (char 0)
+        type=str,
+--------------------------------------------------------------------------------
+[Line 461] Expecting value: line 1 column 1 (char 0)
+        default=None,
+--------------------------------------------------------------------------------
+[Line 462] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 463] Empty line
+
+--------------------------------------------------------------------------------
+[Line 464] Expecting value: line 1 column 1 (char 0)
+    # Model
+--------------------------------------------------------------------------------
+[Line 465] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 466] Extra data: line 1 column 23 (char 22)
+        "--model_name_or_path",
+--------------------------------------------------------------------------------
+[Line 467] Expecting value: line 1 column 1 (char 0)
+        type=str,
+--------------------------------------------------------------------------------
+[Line 468] Expecting value: line 1 column 1 (char 0)
+        default="model/base_model/rank1-32b",
+--------------------------------------------------------------------------------
+[Line 469] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 470] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 471] Extra data: line 1 column 25 (char 24)
+        "--tensor_parallel_size",
+--------------------------------------------------------------------------------
+[Line 472] Expecting value: line 1 column 1 (char 0)
+        type=int,
+--------------------------------------------------------------------------------
+[Line 473] Expecting value: line 1 column 1 (char 0)
+        default=2,
+--------------------------------------------------------------------------------
+[Line 474] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 475] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 476] Extra data: line 1 column 17 (char 16)
+        "--context_size",
+--------------------------------------------------------------------------------
+[Line 477] Expecting value: line 1 column 1 (char 0)
+        type=int,
+--------------------------------------------------------------------------------
+[Line 478] Expecting value: line 1 column 1 (char 0)
+        default=16000,
+--------------------------------------------------------------------------------
+[Line 479] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 480] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 481] Extra data: line 1 column 22 (char 21)
+        "--max_output_tokens",
+--------------------------------------------------------------------------------
+[Line 482] Expecting value: line 1 column 1 (char 0)
+        type=int,
+--------------------------------------------------------------------------------
+[Line 483] Expecting value: line 1 column 1 (char 0)
+        default=1024,
+--------------------------------------------------------------------------------
+[Line 484] Expecting value: line 1 column 1 (char 0)
+        help="Official Rank1 uses 8192, but 1024 is much faster for large-scale reranking.",
+--------------------------------------------------------------------------------
+[Line 485] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 486] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 487] Extra data: line 1 column 10 (char 9)
+        "--dtype",
+--------------------------------------------------------------------------------
+[Line 488] Expecting value: line 1 column 1 (char 0)
+        type=str,
+--------------------------------------------------------------------------------
+[Line 489] Expecting value: line 1 column 1 (char 0)
+        default="bfloat16",
+--------------------------------------------------------------------------------
+[Line 490] Expecting value: line 1 column 1 (char 0)
+        choices=["float16", "bfloat16"],
+--------------------------------------------------------------------------------
+[Line 491] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 492] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 493] Extra data: line 1 column 27 (char 26)
+        "--gpu_memory_utilization",
+--------------------------------------------------------------------------------
+[Line 494] Expecting value: line 1 column 1 (char 0)
+        type=float,
+--------------------------------------------------------------------------------
+[Line 495] Expecting value: line 1 column 1 (char 0)
+        default=0.90,
+--------------------------------------------------------------------------------
+[Line 496] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 497] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 498] Extra data: line 1 column 33 (char 32)
+        "--distributed_executor_backend",
+--------------------------------------------------------------------------------
+[Line 499] Expecting value: line 1 column 1 (char 0)
+        type=str,
+--------------------------------------------------------------------------------
+[Line 500] Expecting value: line 1 column 1 (char 0)
+        default="mp",
+--------------------------------------------------------------------------------
+[Line 501] Expecting value: line 1 column 1 (char 0)
+        choices=["mp", "ray", "uni"],
+--------------------------------------------------------------------------------
+[Line 502] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 503] Empty line
+
+--------------------------------------------------------------------------------
+[Line 504] Expecting value: line 1 column 1 (char 0)
+    # Ranking
+--------------------------------------------------------------------------------
+[Line 505] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 506] Extra data: line 1 column 20 (char 19)
+        "--pair_batch_size",
+--------------------------------------------------------------------------------
+[Line 507] Expecting value: line 1 column 1 (char 0)
+        type=int,
+--------------------------------------------------------------------------------
+[Line 508] Expecting value: line 1 column 1 (char 0)
+        default=8,
+--------------------------------------------------------------------------------
+[Line 509] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 510] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 511] Extra data: line 1 column 19 (char 18)
+        "--max_candidates",
+--------------------------------------------------------------------------------
+[Line 512] Expecting value: line 1 column 1 (char 0)
+        type=int,
+--------------------------------------------------------------------------------
+[Line 513] Expecting value: line 1 column 1 (char 0)
+        default=-1,
+--------------------------------------------------------------------------------
+[Line 514] Expecting value: line 1 column 1 (char 0)
+        help="Rerank only top-K candidates. -1 means rerank all candidates.",
+--------------------------------------------------------------------------------
+[Line 515] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 516] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 517] Extra data: line 1 column 21 (char 20)
+        "--task_instruction",
+--------------------------------------------------------------------------------
+[Line 518] Expecting value: line 1 column 1 (char 0)
+        type=str,
+--------------------------------------------------------------------------------
+[Line 519] Expecting value: line 1 column 1 (char 0)
+        default=(
+--------------------------------------------------------------------------------
+[Line 522] Expecting value: line 1 column 1 (char 0)
+        ),
+--------------------------------------------------------------------------------
+[Line 523] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 524] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 525] Extra data: line 1 column 24 (char 23)
+        "--no_task_instruction",
+--------------------------------------------------------------------------------
+[Line 526] Expecting value: line 1 column 1 (char 0)
+        action="store_true",
+--------------------------------------------------------------------------------
+[Line 527] Expecting value: line 1 column 1 (char 0)
+        help="Disable task-specific instruction and use only the query text.",
+--------------------------------------------------------------------------------
+[Line 528] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 529] Empty line
+
+--------------------------------------------------------------------------------
+[Line 530] Expecting value: line 1 column 1 (char 0)
+    # Runtime
+--------------------------------------------------------------------------------
+[Line 531] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 532] Extra data: line 1 column 16 (char 15)
+        "--max_samples",
+--------------------------------------------------------------------------------
+[Line 533] Expecting value: line 1 column 1 (char 0)
+        type=int,
+--------------------------------------------------------------------------------
+[Line 534] Expecting value: line 1 column 1 (char 0)
+        default=None,
+--------------------------------------------------------------------------------
+[Line 535] Expecting value: line 1 column 1 (char 0)
+        help="Set to 20 for quick testing. None means run all samples.",
+--------------------------------------------------------------------------------
+[Line 536] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 537] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 538] Extra data: line 1 column 15 (char 14)
+        "--save_debug",
+--------------------------------------------------------------------------------
+[Line 539] Expecting value: line 1 column 1 (char 0)
+        action="store_true",
+--------------------------------------------------------------------------------
+[Line 540] Expecting value: line 1 column 1 (char 0)
+        default=False,
+--------------------------------------------------------------------------------
+[Line 541] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 542] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 543] Extra data: line 1 column 16 (char 15)
+        "--flush_every",
+--------------------------------------------------------------------------------
+[Line 544] Expecting value: line 1 column 1 (char 0)
+        type=int,
+--------------------------------------------------------------------------------
+[Line 545] Expecting value: line 1 column 1 (char 0)
+        default=5,
+--------------------------------------------------------------------------------
+[Line 546] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 547] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 548] Extra data: line 1 column 25 (char 24)
+        "--force_fix_incomplete",
+--------------------------------------------------------------------------------
+[Line 549] Expecting value: line 1 column 1 (char 0)
+        action="store_true",
+--------------------------------------------------------------------------------
+[Line 550] Expecting value: line 1 column 1 (char 0)
+        default=True,
+--------------------------------------------------------------------------------
+[Line 551] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 552] Expecting value: line 1 column 1 (char 0)
+    parser.add_argument(
+--------------------------------------------------------------------------------
+[Line 553] Extra data: line 1 column 28 (char 27)
+        "--no_force_fix_incomplete",
+--------------------------------------------------------------------------------
+[Line 554] Expecting value: line 1 column 1 (char 0)
+        dest="force_fix_incomplete",
+--------------------------------------------------------------------------------
+[Line 555] Expecting value: line 1 column 1 (char 0)
+        action="store_false",
+--------------------------------------------------------------------------------
+[Line 556] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 557] Empty line
+
+--------------------------------------------------------------------------------
+[Line 558] Expecting value: line 1 column 1 (char 0)
+    return parser.parse_args()
+--------------------------------------------------------------------------------
+[Line 559] Empty line
+
+--------------------------------------------------------------------------------
+[Line 560] Empty line
+
+--------------------------------------------------------------------------------
+[Line 561] Expecting value: line 1 column 1 (char 0)
+# =========================================================
+--------------------------------------------------------------------------------
+[Line 562] Expecting value: line 1 column 1 (char 0)
+# 5. Main
+--------------------------------------------------------------------------------
+[Line 563] Expecting value: line 1 column 1 (char 0)
+# =========================================================
+--------------------------------------------------------------------------------
+[Line 564] Empty line
+
+--------------------------------------------------------------------------------
+[Line 565] Expecting value: line 1 column 1 (char 0)
+def main():
+--------------------------------------------------------------------------------
+[Line 566] Expecting value: line 1 column 1 (char 0)
+    args = parse_args()
+--------------------------------------------------------------------------------
+[Line 567] Empty line
+
+--------------------------------------------------------------------------------
+[Line 568] Expecting value: line 1 column 1 (char 0)
+    task_instruction = "" if args.no_task_instruction else args.task_instruction
+--------------------------------------------------------------------------------
+[Line 569] Empty line
+
+--------------------------------------------------------------------------------
+[Line 570] Expecting value: line 1 column 1 (char 0)
+    safe_model_name = args.model_name_or_path.rstrip("/").split("/")[-1]
+--------------------------------------------------------------------------------
+[Line 571] Empty line
+
+--------------------------------------------------------------------------------
+[Line 572] Expecting value: line 1 column 1 (char 0)
+    if args.output_name is not None:
+--------------------------------------------------------------------------------
+[Line 573] Expecting value: line 1 column 1 (char 0)
+        output_file_name = args.output_name
+--------------------------------------------------------------------------------
+[Line 574] Expecting value: line 1 column 1 (char 0)
+    else:
+--------------------------------------------------------------------------------
+[Line 575] Expecting value: line 1 column 1 (char 0)
+        output_file_name = f"test_{safe_model_name}.jsonl"
+--------------------------------------------------------------------------------
+[Line 576] Empty line
+
+--------------------------------------------------------------------------------
+[Line 577] Expecting value: line 1 column 1 (char 0)
+    output_path = os.path.join(args.output_dir, output_file_name)
+--------------------------------------------------------------------------------
+[Line 578] Expecting value: line 1 column 1 (char 0)
+    os.makedirs(os.path.dirname(output_path), exist_ok=True)
+--------------------------------------------------------------------------------
+[Line 579] Empty line
+
+--------------------------------------------------------------------------------
+[Line 580] Expecting value: line 1 column 1 (char 0)
+    done_pair_ids = load_done_pair_ids(output_path)
+--------------------------------------------------------------------------------
+[Line 581] Empty line
+
+--------------------------------------------------------------------------------
+[Line 582] Expecting value: line 1 column 1 (char 0)
+    print(f"Input path: {args.input_path}")
+--------------------------------------------------------------------------------
+[Line 583] Expecting value: line 1 column 1 (char 0)
+    print(f"Output path: {output_path}")
+--------------------------------------------------------------------------------
+[Line 584] Expecting value: line 1 column 1 (char 0)
+    print(f"Model: {args.model_name_or_path}")
+--------------------------------------------------------------------------------
+[Line 585] Expecting value: line 1 column 1 (char 0)
+    print(f"Already done pair_ids: {len(done_pair_ids)}")
+--------------------------------------------------------------------------------
+[Line 586] Expecting value: line 1 column 1 (char 0)
+    print(f"Tensor parallel size: {args.tensor_parallel_size}")
+--------------------------------------------------------------------------------
+[Line 587] Expecting value: line 1 column 1 (char 0)
+    print(f"Context size: {args.context_size}")
+--------------------------------------------------------------------------------
+[Line 588] Expecting value: line 1 column 1 (char 0)
+    print(f"Max output tokens: {args.max_output_tokens}")
+--------------------------------------------------------------------------------
+[Line 589] Expecting value: line 1 column 1 (char 0)
+    print(f"Pair batch size: {args.pair_batch_size}")
+--------------------------------------------------------------------------------
+[Line 590] Expecting value: line 1 column 1 (char 0)
+    print(f"Max candidates: {args.max_candidates}")
+--------------------------------------------------------------------------------
+[Line 591] Expecting value: line 1 column 1 (char 0)
+    print(f"Task instruction enabled: {not args.no_task_instruction}")
+--------------------------------------------------------------------------------
+[Line 592] Empty line
+
+--------------------------------------------------------------------------------
+[Line 593] Expecting value: line 1 column 1 (char 0)
+    reranker = Rank1Reranker(
+--------------------------------------------------------------------------------
+[Line 594] Expecting value: line 1 column 1 (char 0)
+        model_name_or_path=args.model_name_or_path,
+--------------------------------------------------------------------------------
+[Line 595] Expecting value: line 1 column 1 (char 0)
+        tensor_parallel_size=args.tensor_parallel_size,
+--------------------------------------------------------------------------------
+[Line 596] Expecting value: line 1 column 1 (char 0)
+        context_size=args.context_size,
+--------------------------------------------------------------------------------
+[Line 597] Expecting value: line 1 column 1 (char 0)
+        max_output_tokens=args.max_output_tokens,
+--------------------------------------------------------------------------------
+[Line 598] Expecting value: line 1 column 1 (char 0)
+        dtype=args.dtype,
+--------------------------------------------------------------------------------
+[Line 599] Expecting value: line 1 column 1 (char 0)
+        gpu_memory_utilization=args.gpu_memory_utilization,
+--------------------------------------------------------------------------------
+[Line 600] Expecting value: line 1 column 1 (char 0)
+        distributed_executor_backend=args.distributed_executor_backend,
+--------------------------------------------------------------------------------
+[Line 601] Expecting value: line 1 column 1 (char 0)
+        force_fix_incomplete=args.force_fix_incomplete,
+--------------------------------------------------------------------------------
+[Line 602] Expecting value: line 1 column 1 (char 0)
+    )
+--------------------------------------------------------------------------------
+[Line 603] Empty line
+
+--------------------------------------------------------------------------------
+[Line 604] Expecting value: line 1 column 1 (char 0)
+    total_samples = sum(1 for _ in open(args.input_path, "r", encoding="utf-8"))
+--------------------------------------------------------------------------------
+[Line 605] Empty line
+
+--------------------------------------------------------------------------------
+[Line 606] Expecting value: line 1 column 1 (char 0)
+    total = 0
+--------------------------------------------------------------------------------
+[Line 607] Expecting value: line 1 column 1 (char 0)
+    skipped = 0
+--------------------------------------------------------------------------------
+[Line 608] Expecting value: line 1 column 1 (char 0)
+    written = 0
+--------------------------------------------------------------------------------
+[Line 609] Empty line
+
+--------------------------------------------------------------------------------
+[Line 610] Expecting value: line 1 column 1 (char 0)
+    with open(output_path, "a", encoding="utf-8") as fout:
+--------------------------------------------------------------------------------
+[Line 611] Expecting value: line 1 column 1 (char 0)
+        for sample in tqdm(
+--------------------------------------------------------------------------------
+[Line 612] Expecting value: line 1 column 1 (char 0)
+            iter_jsonl(args.input_path),
+--------------------------------------------------------------------------------
+[Line 613] Expecting value: line 1 column 1 (char 0)
+            desc="Rank1-32B Reranking",
+--------------------------------------------------------------------------------
+[Line 614] Expecting value: line 1 column 1 (char 0)
+            total=total_samples,
+--------------------------------------------------------------------------------
+[Line 615] Expecting value: line 1 column 1 (char 0)
+        ):
+--------------------------------------------------------------------------------
+[Line 616] Expecting value: line 1 column 1 (char 0)
+            total += 1
+--------------------------------------------------------------------------------
+[Line 617] Expecting value: line 1 column 1 (char 0)
+            pair_id = sample["pair_id"]
+--------------------------------------------------------------------------------
+[Line 618] Empty line
+
+--------------------------------------------------------------------------------
+[Line 619] Expecting value: line 1 column 1 (char 0)
+            if pair_id in done_pair_ids:
+--------------------------------------------------------------------------------
+[Line 620] Expecting value: line 1 column 1 (char 0)
+                skipped += 1
+--------------------------------------------------------------------------------
+[Line 621] Expecting value: line 1 column 1 (char 0)
+                continue
+--------------------------------------------------------------------------------
+[Line 622] Empty line
+
+--------------------------------------------------------------------------------
+[Line 623] Expecting value: line 1 column 1 (char 0)
+            try:
+--------------------------------------------------------------------------------
+[Line 624] Expecting value: line 1 column 1 (char 0)
+                result = rerank_one_sample_rank1(
+--------------------------------------------------------------------------------
+[Line 625] Expecting value: line 1 column 1 (char 0)
+                    sample=sample,
+--------------------------------------------------------------------------------
+[Line 626] Expecting value: line 1 column 1 (char 0)
+                    reranker=reranker,
+--------------------------------------------------------------------------------
+[Line 627] Expecting value: line 1 column 1 (char 0)
+                    pair_batch_size=args.pair_batch_size,
+--------------------------------------------------------------------------------
+[Line 628] Expecting value: line 1 column 1 (char 0)
+                    task_instruction=task_instruction,
+--------------------------------------------------------------------------------
+[Line 629] Expecting value: line 1 column 1 (char 0)
+                    max_candidates=args.max_candidates,
+--------------------------------------------------------------------------------
+[Line 630] Expecting value: line 1 column 1 (char 0)
+                    save_debug=args.save_debug,
+--------------------------------------------------------------------------------
+[Line 631] Expecting value: line 1 column 1 (char 0)
+                )
+--------------------------------------------------------------------------------
+[Line 632] Expecting value: line 1 column 1 (char 0)
+            except Exception as e:
+--------------------------------------------------------------------------------
+[Line 633] Expecting value: line 1 column 1 (char 0)
+                print(f"[ERROR] pair_id={pair_id}: {e}")
+--------------------------------------------------------------------------------
+[Line 634] Expecting value: line 1 column 1 (char 0)
+                continue
+--------------------------------------------------------------------------------
+[Line 635] Empty line
+
+--------------------------------------------------------------------------------
+[Line 636] Expecting value: line 1 column 1 (char 0)
+            fout.write(json.dumps(result, ensure_ascii=False) + "\n")
+--------------------------------------------------------------------------------
+[Line 637] Expecting value: line 1 column 1 (char 0)
+            written += 1
+--------------------------------------------------------------------------------
+[Line 638] Empty line
+
+--------------------------------------------------------------------------------
+[Line 639] Expecting value: line 1 column 1 (char 0)
+            if written % args.flush_every == 0:
+--------------------------------------------------------------------------------
+[Line 640] Expecting value: line 1 column 1 (char 0)
+                fout.flush()
+--------------------------------------------------------------------------------
+[Line 641] Expecting value: line 1 column 1 (char 0)
+                os.fsync(fout.fileno())
+--------------------------------------------------------------------------------
+[Line 642] Expecting value: line 1 column 1 (char 0)
+                print(f"written={written}, total={total}, skipped={skipped}")
+--------------------------------------------------------------------------------
+[Line 643] Empty line
+
+--------------------------------------------------------------------------------
+[Line 644] Expecting value: line 1 column 1 (char 0)
+            if args.max_samples is not None and written >= args.max_samples:
+--------------------------------------------------------------------------------
+[Line 645] Expecting value: line 1 column 1 (char 0)
+                print(f"max_samples={args.max_samples} reached. Stopping.")
+--------------------------------------------------------------------------------
+[Line 646] Expecting value: line 1 column 1 (char 0)
+                break
+--------------------------------------------------------------------------------
+[Line 647] Empty line
+
+--------------------------------------------------------------------------------
+[Line 648] Expecting value: line 1 column 1 (char 0)
+    print(f"Done. total={total}, skipped={skipped}, written={written}")
+--------------------------------------------------------------------------------
+[Line 649] Empty line
+
+--------------------------------------------------------------------------------
+[Line 650] Empty line
+
+--------------------------------------------------------------------------------
+[Line 651] Expecting value: line 1 column 1 (char 0)
+if __name__ == "__main__":
+--------------------------------------------------------------------------------
+[Line 652] Expecting value: line 1 column 1 (char 0)
+    main()
+--------------------------------------------------------------------------------

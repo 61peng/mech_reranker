@@ -1,13 +1,13 @@
-# 微调手册
+# How to Finetune
 
-### 1. 启动环境
+### 1. activate environment
 
 ```
 source ~/miniconda3/etc/profile.d/conda.sh
 conda activate ms-swift
 ```
 
-### 2. LoRA微调命令
+### 2. LoRA SFT
 
 ```
 MAX_POSITIVE_SAMPLES=7 \
@@ -46,7 +46,7 @@ swift sft \
 ```
 
 
-**多卡**
+**multi-gpu**
 
 ```
 export CUDA_VISIBLE_DEVICES=0,1
@@ -83,9 +83,9 @@ swift sft \
   --load_from_cache_file true
 ```
 
-### 3. 全量微调命令
+### 3. full SFT
 
-**单卡**
+**single-gpu**
 
 ```
 MAX_POSITIVE_SAMPLES=7 \
@@ -156,7 +156,7 @@ swift sft \
   --load_from_cache_file true
 ```
 
-**多卡**(deepspeed)
+**multi-gpu**(deepspeed)
 
 ```
 export CUDA_VISIBLE_DEVICES=0,1,2,3

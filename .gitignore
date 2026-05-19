@@ -1,0 +1,23 @@
+# IDE
+.vscode/
+__pycache__
+# Python environment
+.venv/
+
+# Data / outputs / large files
+log/
+data_process/
+output/*
+dataset/
+images/
+instruction/
+matmech/
+model/
+output_file/
+pre-test/
+retrieval/
+third_party/
+valid_check/
+# Slurm scripts
+run_*.sbatch
+pyrightconfig.json

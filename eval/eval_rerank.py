@@ -3,10 +3,10 @@ import math
 from collections import defaultdict
 
 def calculate_metrics(jsonl_file_path):
-    # 要计算的 K 值列表
+    # K values to evaluate
     k_list = [1, 5, 10, 20, 100]
     
-    # 存储所有 query 的指标
+    # Accumulate metrics across all queries
     metrics_sum = defaultdict(float)
     query_count = 0
 
@@ -16,7 +16,7 @@ def calculate_metrics(jsonl_file_path):
                 continue
             
             data = json.loads(line)
-            # 确保结果是按照模型预测的 rank 或 score 降序排列的
+            # Sort results by model rank/score in descending order
             results = sorted(
                 data['results'],
                 key=lambda x: x.get('final_score', x.get('score_lora', x.get('score', 0.0))),
@@ -24,44 +24,44 @@ def calculate_metrics(jsonl_file_path):
                 reverse=True
             )
             
-            # 提取二元标签：1 代表真实证据，0 代表虚假证据
+            # Binary labels: 1 = relevant evidence, 0 = non-relevant
             labels = [1 if res['label'] else 0 for res in results]
             
-            # 当前论述的真实证据总数 (N)
+            # Total number of relevant items for this query (N)
             total_true = sum(labels)
             
-            # 如果某条数据没有真实证据（虽然你的场景说明了在3-20之间，但最好做个防跌落机制）
+            # Skip queries with no relevant evidence
             if total_true == 0:
                 continue
             
             query_count += 1
             query_metrics = {}
 
-            # ---------------- 计算 P@k, Recall@k, Hit@k ----------------
+            # ---------------- P@k, Recall@k, Hit@k ----------------
             for k in k_list:
-                # 截断前 k 个结果（如果候选不足 k 个，Python 切片会自动处理）
+                # Top-k slice (if fewer than k candidates, Python slicing handles it)
                 top_k_labels = labels[:k]
                 true_in_top_k = sum(top_k_labels)
                 
-                # Precision @ K: 前 k 个结果中，正确证据的比例
+                # Precision@K: fraction of relevant items in the top k
                 query_metrics[f'P@{k}'] = true_in_top_k / k
                 
-                # Recall @ K: 找出的正确证据，占该论述所有正确证据的比例
+                # Recall@K: fraction of all relevant items found in the top k
                 query_metrics[f'Recall@{k}'] = true_in_top_k / total_true
                 
-                # Hit @ K: 前 k 个结果中，是否至少包含 1 个正确证据 (1.0 or 0.0)
+                # Hit@K: whether at least one relevant item appears in the top k (1.0 or 0.0)
                 query_metrics[f'Hit@{k}'] = 1.0 if true_in_top_k > 0 else 0.0
 
-            # ---------------- 计算 MRR (Mean Reciprocal Rank) ----------------
-            # 找到第一个正确证据的位置 (1-based index)
+            # ---------------- MRR (Mean Reciprocal Rank) ----------------
+            # Rank (1-based) of the first relevant item
             try:
                 first_true_rank = labels.index(1) + 1
                 query_metrics['MRR'] = 1.0 / first_true_rank
             except ValueError:
-                query_metrics['MRR'] = 0.0  # 全是假证据时为 0
+                query_metrics['MRR'] = 0.0  # No relevant items
 
-            # ---------------- 计算 MAP (Mean Average Precision) ----------------
-            # 把每个正确证据所在的排名位置算一个 Precision，然后求平均
+            # ---------------- MAP (Mean Average Precision) ----------------
+            # Average precision at each relevant rank, then mean over all relevant items
             avg_precision = 0.0
             true_hits = 0
             for i, label in enumerate(labels):
@@ -70,23 +70,24 @@ def calculate_metrics(jsonl_file_path):
                     avg_precision += true_hits / (i + 1)
             query_metrics['MAP'] = avg_precision / total_true
 
-            # ---------------- 计算 R-Precision ----------------
-            # R 就是真实证据的总数 total_true。看看前 R 个里面找对了多少个。
+            # ---------------- R-Precision ----------------
+            # R = total_true; precision among the top R retrieved items
             top_r_labels = labels[:total_true]
             query_metrics['R-Precision'] = sum(top_r_labels) / total_true
 
-            # ---------------- 计算 nDCG@10和nDCG@20 ----------------
-            # 由于是二元相关性(0或1)，计算相对简化
+            # ---------------- nDCG@10 and nDCG@20 ----------------
+            # Binary relevance (0 or 1) simplifies the computation
             for k_ndcg in [10, 20]:
                 top_k_ndcg = labels[:k_ndcg]
                 
-                # 计算 DCG (Discounted Cumulative Gain)
+                # DCG (Discounted Cumulative Gain)
                 dcg = 0.0
                 for i, label in enumerate(top_k_ndcg):
                     if label == 1:
-                        dcg += 1.0 / math.log2(i + 2) # i从0开始，所以位置是 i+1。公式分母是 log2(rank + 1)，即 log2(i + 2)
+                        # i is 0-based, so rank is i+1; denominator is log2(rank + 1) = log2(i + 2)
+                        dcg += 1.0 / math.log2(i + 2)
                 
-                # 计算 IDCG (Ideal DCG) - 最理想的情况是所有 1 都在最前面
+                # IDCG (Ideal DCG): all relevant items ranked first
                 idcg = 0.0
                 ideal_labels = sorted(labels, reverse=True)[:k_ndcg]
                 for i, label in enumerate(ideal_labels):
@@ -95,26 +96,26 @@ def calculate_metrics(jsonl_file_path):
                         
                 query_metrics[f'nDCG@{k_ndcg}'] = (dcg / idcg) if idcg > 0 else 0.0
 
-            # 将当前 query 的指标累加到全局
+            # Accumulate per-query metrics into global sums
             for k, v in query_metrics.items():
                 metrics_sum[k] += v
 
-    # 计算全部 Query 的平均值
+    # Average over all queries
     final_metrics = {k: v / query_count for k, v in metrics_sum.items()}
     return final_metrics, query_count
 
 if __name__ == '__main__':
-    # 替换为你实际的 jsonl 文件路径
+    # Replace with your actual jsonl file path
     jsonl_path = 'output/baseline_v2/test_gpt-5-nano-2025-08-07_llm.jsonl'
     
     try:
         results, count = calculate_metrics(jsonl_path)
-        print(f"评测完成，共评估了 {count} 条查询 (Pairs)。\n")
+        print(f"Evaluation complete. Evaluated {count} queries.\n")
         print("="*40)
         print(f"{'Metric':<15} | {'Score':<10}")
         print("="*40)
         
-        # 定义输出顺序
+        # Output order
         print_order = [
             'Hit@1', 'Hit@5', 'Hit@10', 'Hit@20', 
             'P@1', 'P@5', 'P@10', 'P@20',
@@ -124,9 +125,9 @@ if __name__ == '__main__':
         
         for metric_name in print_order:
             if metric_name in results:
-                # 格式化为百分比，保留两位小数（或根据需要改写）
+                # Format as percentage with two decimal places
                 print(f"{metric_name:<15} | {results[metric_name]*100:.2f}")
         print("="*40)
         
     except FileNotFoundError:
-        print(f"错误: 找不到文件 {jsonl_path}，请修改路径后重试。")
+        print(f"Error: file not found: {jsonl_path}. Update the path and try again.")

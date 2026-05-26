@@ -5,8 +5,8 @@ import math
 import argparse
 from typing import List, Dict, Any, Set, Tuple
 
-# 避免 sbatch 环境中残留 RAY_ADDRESS，导致 vLLM 双卡误连旧 Ray 集群
-# 必须放在 import vllm 之前
+# Clear stale RAY_ADDRESS in sbatch so vLLM does not attach to an old Ray cluster
+# Must run before importing vllm
 for k in list(os.environ.keys()):
     if k.startswith("RAY_"):
         os.environ.pop(k, None)
@@ -113,7 +113,7 @@ class Rank1Reranker:
         if self.tokenizer.pad_token is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
 
-        # Rank1 官方逻辑使用 " true" 和 " false" 两个 token 的 logprobs
+        # Official Rank1 uses logprobs of " true" and " false" tokens
         self.true_token = self.tokenizer(
             " true",
             add_special_tokens=False
@@ -138,7 +138,7 @@ class Rank1Reranker:
             tokenizer_mode="slow",
         )
 
-        # 官方 Rank1 使用:
+        # Official Rank1 settings:
         # temperature=0, logprobs=20,
         # stop=["</think> true", "</think> false"],
         # skip_special_tokens=False
@@ -165,7 +165,7 @@ class Rank1Reranker:
         task_instruction: str = "",
     ) -> str:
         """
-        Rank1 官方 prompt 形式：
+        Official Rank1 prompt format:
         Determine if the following passage is relevant to the query.
         Answer only with 'true' or 'false'.
         Query: ...
@@ -208,8 +208,8 @@ class Rank1Reranker:
 
     def _clean_incomplete_text(self, text: str) -> str:
         """
-        如果模型没有正常生成 </think> true/false，
-        官方逻辑会截断到最后一个完整句子，再强制补 </think> 让模型输出 true/false。
+        If the model does not emit </think> true/false,
+        truncate to the last complete sentence, append </think>, and force true/false generation.
         """
         text = text.rstrip()
 
@@ -226,8 +226,8 @@ class Rank1Reranker:
         generated_texts: List[str],
     ) -> Tuple[List[str], List[float]]:
         """
-        对没有得到 true/false logprobs 的样本进行修复：
-        prompt + generated_text + </think>，然后只允许生成 true/false。
+        Fix samples missing true/false logprobs:
+        prompt + generated_text + </think>, then generate only true/false.
         """
         fixed_prompts = []
 
@@ -296,8 +296,7 @@ class Rank1Reranker:
                 final_logprobs = output.outputs[0].logprobs[-1]
                 score = self._score_from_logprobs(final_logprobs)
 
-                # 如果 true/false 不在 logprobs 里，score 会是 0.5；
-                # 这种情况下也尝试修复
+                # If true/false are missing from logprobs, score is 0.5; try repair in that case too
                 if score == 0.5 and self.force_fix_incomplete:
                     incomplete_prompts.append(prompts[i])
                     incomplete_texts.append(text)
@@ -327,7 +326,7 @@ class Rank1Reranker:
                 texts[idx] = (texts[idx] or "") + "\n[FIXED]\n" + fixed_text
                 scores[idx] = fixed_score
 
-        # 最终兜底
+        # Final fallback
         scores = [0.5 if s is None else float(s) for s in scores]
 
         if save_debug:
@@ -360,8 +359,8 @@ def rerank_one_sample_rank1(
 
         valid_items.append((ev, doc_text))
 
-    # 可选：只重排前 K 个候选。默认 -1 表示全部候选。
-    # 如果只重排前 K，剩余候选按原始顺序接在后面，给极低 score。
+    # Optional: rerank only the top K candidates (-1 means all).
+    # Tail candidates keep original order with very low scores.
     if max_candidates is not None and max_candidates > 0:
         rerank_items = valid_items[:max_candidates]
         tail_items = valid_items[max_candidates:]
@@ -413,7 +412,7 @@ def rerank_one_sample_rank1(
                     "output": texts[idx],
                 })
 
-    # 对没有进入 Rank1 打分的 tail candidates，保留但给很低分
+    # Tail candidates not scored by Rank1 are kept with very low scores
     for tail_rank, (ev, _) in enumerate(tail_items):
         scored.append({
             "evidence_id": ev["evidence_id"],

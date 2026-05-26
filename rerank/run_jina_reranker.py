@@ -15,8 +15,7 @@ from utils.build_prompt import build_query_text, build_doc_text
 
 def format_instruction(instruction: str, query: str) -> str:
     """
-    jina-reranker-v3 的 query 构造方式：
-    保持和原脚本一致，把 instruction 与 query 合并。
+    jina-reranker-v3 query format: combine instruction and query (same as other scripts).
     """
     return (
         f"<Instruct>: {instruction}\n"
@@ -36,21 +35,21 @@ class JinaReranker:
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.dtype = self._parse_dtype(dtype)
 
-        # 关键：这里必须用 AutoModel，而不是 AutoModelForSequenceClassification
+        # Must use AutoModel, not AutoModelForSequenceClassification
         self.model = AutoModel.from_pretrained(
             model_name,
             torch_dtype=self.dtype if self.device == "cuda" else torch.float32,
             trust_remote_code=True,
         )
 
-        # 有些 custom model 不一定支持 .to() 后再 rerank，但大多数是可以的
+        # Some custom models may not support rerank after .to(), but most do
         if hasattr(self.model, "to"):
             self.model = self.model.to(self.device)
 
         if hasattr(self.model, "eval"):
             self.model.eval()
 
-        # 启动时就做保护检查，避免跑到中途才炸
+        # Fail fast at startup if rerank() is missing
         if not hasattr(self.model, "rerank"):
             raise RuntimeError(
                 f"Model loaded as {type(self.model).__name__}, but no `rerank()` method was found. "
@@ -79,9 +78,9 @@ class JinaReranker:
         max_length: int = 1024,
     ) -> List[float]:
         """
-        返回与 documents 原顺序对齐的 score 列表。
-        jina-reranker-v3 的 rerank 返回通常是按分数降序排序后的结果，
-        因此这里需要根据返回内容恢复到原 documents 顺序。
+        Return scores aligned with the original document order.
+        jina-reranker-v3 rerank() usually returns results sorted by score descending,
+        so we restore the original document order here.
         """
         if not documents:
             return []
@@ -91,7 +90,7 @@ class JinaReranker:
             documents,
         )
 
-        # 优先按 index 恢复原顺序
+        # Prefer restoring order via index
         if len(results) > 0 and "index" in results[0]:
             scores = [0.0] * len(documents)
             for r in results:
@@ -99,8 +98,7 @@ class JinaReranker:
                 scores[idx] = float(r["relevance_score"])
             return scores
 
-        # 如果没有 index，则尝试用 document 文本匹配恢复
-        # 这种方式在文档重复时可能有歧义，所以 index 更可靠
+        # Without index, match by document text (ambiguous if docs repeat; index is safer)
         used = [False] * len(documents)
         scores = [0.0] * len(documents)
 
@@ -165,7 +163,7 @@ def rerank_one_sample(
 
     evidences = sample.get("evidences", [])
 
-    # 过滤空文本 evidence
+    # Filter out empty evidence texts
     valid_items = []
     for ev in evidences:
         doc_text = build_doc_text(ev)

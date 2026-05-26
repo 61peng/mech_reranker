@@ -17,14 +17,14 @@ from utils.build_prompt import build_query_text, build_doc_text
 
 class BM25Reranker:
     def __init__(self):
-        # 如果处理的是中文，建议在这里引入 jieba 并替换 tokenizer
+        # For Chinese text, consider using jieba here instead of the default tokenizer
         pass
 
     @staticmethod
     def tokenize(text: str) -> List[str]:
         """
-        基础的英文/字母数字分词器。
-        如果是特定领域的材料科学，或者包含中文，建议修改分词逻辑（比如使用 jieba.lcut）。
+        Basic English/alphanumeric tokenizer.
+        For domain-specific materials science text or Chinese, customize tokenization (e.g. jieba.lcut).
         """
         return re.findall(r'\w+', str(text).lower())
 
@@ -32,11 +32,11 @@ class BM25Reranker:
         if not docs:
             return []
         
-        # 1. 对候选文档进行分词并构建 BM25 索引
+        # 1. Tokenize candidate documents and build BM25 index
         tokenized_docs = [self.tokenize(doc) for doc in docs]
         bm25 = BM25Okapi(tokenized_docs)
         
-        # 2. 对 Query 进行分词并打分
+        # 2. Tokenize query and score
         tokenized_query = self.tokenize(query)
         scores = bm25.get_scores(tokenized_query)
         
@@ -76,7 +76,7 @@ def rerank_one_sample(
     query_text = build_query_text(sample)
     evidences = sample.get("evidences", [])
 
-    # 过滤空文本 evidence
+    # Filter out empty evidence texts
     valid_evs = []
     doc_texts = []
     for ev in evidences:
@@ -85,10 +85,10 @@ def rerank_one_sample(
             valid_evs.append(ev)
             doc_texts.append(doc_text)
 
-    # 计算 BM25 分数
+    # Compute BM25 scores
     scores = reranker.compute_scores(query_text, doc_texts)
 
-    # 组装结果
+    # Build result list
     scored = []
     for ev, score in zip(valid_evs, scores):
         scored.append({
@@ -97,7 +97,7 @@ def rerank_one_sample(
             "label": bool(ev.get("label", False)),
         })
 
-    # 按分数降序排序并赋予 rank
+    # Sort by score descending and assign ranks
     scored.sort(key=lambda x: x["score"], reverse=True)
     for rank, item in enumerate(scored, start=1):
         item["rank"] = rank
@@ -111,13 +111,13 @@ def rerank_one_sample(
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--input_path", type=str, default="dataset/test_easy.jsonl")
-    #移除了不需要的超参数 (batch_size, dtype, device_map 等)，让脚本更干净。
+    # No unused hyperparameters (batch_size, dtype, device_map, etc.) for a leaner script.
     args = parser.parse_args()
     
     input_file_name = os.path.basename(args.input_path).split(".")[0]
     model_name = "bm25"
     
-    # 保持断点续传的目录和文件结构一致
+    # Keep output directory layout consistent with resume/checkpointing
     os.makedirs("output", exist_ok=True)
     output_path = f"output/{input_file_name}_{model_name}.jsonl"
     
@@ -131,7 +131,7 @@ def main():
     written = 0
 
     with open(output_path, "a", encoding="utf-8") as fout:
-        # 获取总行数以支持 tqdm 进度条
+        # Count lines for tqdm progress bar
         total_samples = sum(1 for _ in open(args.input_path, "r", encoding="utf-8"))
         
         for sample in tqdm(iter_jsonl(args.input_path), desc="BM25 Reranking", total=total_samples):
@@ -150,7 +150,7 @@ def main():
             fout.write(json.dumps(result, ensure_ascii=False) + "\n")
             written += 1
 
-            # BM25 速度很快，但为了安全起见我们还是保留 flush 逻辑
+            # BM25 is fast; flush periodically for safety
             if written % 100 == 0:
                 fout.flush()
                 os.fsync(fout.fileno())

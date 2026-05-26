@@ -18,19 +18,19 @@ from utils.build_prompt import build_query_text, build_doc_text
 
 
 # =========================================================
-# 0. 固定配置：直接改这里
+# 0. Fixed config: edit here
 # =========================================================
 CONFIG = {
-    # 原始待排序数据（不是 balanced pair，也不是 listwise group，而是最开始那个 test.jsonl）
+    # Raw ranking input (not balanced pairs or listwise groups; the original test.jsonl)
     "input_path": "dataset/test.jsonl",
 
-    # 训练后保存的 best.pt
+    # Trained checkpoint (best.pt)
     "checkpoint_path": "model/trained_model/biencoder/specter2_listwise/best.pt",
 
-    # 输出路径
+    # Output path
     "output_path": "output/test_specter2_listwise.jsonl",
 
-    # 推理 batch size（对 evidence 编码的 batch）
+    # Inference batch size (for encoding evidence)
     "doc_batch_size": 64,
 
     # dtype: "float32" / "bfloat16" / "float16"
@@ -39,13 +39,13 @@ CONFIG = {
     # device: "cuda" / "cpu"
     "device": "cuda",
 
-    # 是否断点续跑
+    # Resume from existing output
     "resume": True,
 }
 
 
 # =========================================================
-# 1. 工具函数
+# 1. Utility functions
 # =========================================================
 def load_jsonl(path: str) -> List[Dict[str, Any]]:
     rows = []
@@ -102,7 +102,7 @@ def build_doc_text(ev: Dict[str, Any]) -> str:
 
 
 # =========================================================
-# 2. 模型定义（与训练脚本保持一致）
+# 2. Model definition (aligned with training script)
 # =========================================================
 class BiEncoderModel(nn.Module):
     def __init__(self, model_name: str, pooling="mean", normalize=True, init_scale=20.0):
@@ -139,7 +139,7 @@ class BiEncoderModel(nn.Module):
 
 
 # =========================================================
-# 3. 推理器
+# 3. Inference wrapper
 # =========================================================
 class BiEncoderReranker:
     def __init__(self, checkpoint_path: str, device: str = "cuda", dtype: str = "bfloat16"):
@@ -165,7 +165,7 @@ class BiEncoderReranker:
         self.model.load_state_dict(ckpt["model_state_dict"], strict=True)
         self.model.eval().to(self.device)
 
-        # 优先使用训练输出目录里保存的 tokenizer
+        # Prefer tokenizer saved alongside the checkpoint
         ckpt_dir = os.path.dirname(checkpoint_path)
         tokenizer_dir = os.path.join(ckpt_dir, "tokenizer")
         if os.path.exists(tokenizer_dir):
@@ -177,7 +177,7 @@ class BiEncoderReranker:
         self.doc_max_length = cfg["doc_max_length"]
         self.use_amp = (self.device.type == "cuda" and self.dtype in [torch.float16, torch.bfloat16])
 
-        # 如果是半精度，整体转一下
+        # Cast model to half precision when configured
         if self.device.type == "cuda" and self.dtype in [torch.float16, torch.bfloat16]:
             self.model = self.model.to(self.dtype)
 
@@ -238,17 +238,17 @@ class BiEncoderReranker:
         q = self.encode_query(query_text)              # [d]
         d = self.encode_docs(doc_texts, batch_size)    # [n, d]
 
-        # 与训练保持一致：logit = cosine * scale
+        # Same as training: logit = cosine * scale
         scale = self.model.logit_scale.exp().detach().cpu().item()
         cosine = torch.matmul(d, q)                    # [n]
         logits = cosine * scale
-        probs = torch.sigmoid(logits)                  # 单调变换后更像“相关概率”
+        probs = torch.sigmoid(logits)                  # Monotonic transform toward relevance probability
 
         return probs.tolist()
 
 
 # =========================================================
-# 4. 单样本排序
+# 4. Rerank one sample
 # =========================================================
 def rerank_one_sample(
     sample: Dict[str, Any],
@@ -295,7 +295,7 @@ def rerank_one_sample(
 
 
 # =========================================================
-# 5. 主函数
+# 5. Main
 # =========================================================
 def main():
     cfg = CONFIG

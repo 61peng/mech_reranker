@@ -52,8 +52,8 @@ class MatsciBERTRetriever:
             trust_remote_code=True,
         ).to(self.device).eval()
 
-        # BERT 类模型一般不建议强行 bf16/fp16，尤其在老环境下更容易出数值或兼容问题
-        # 这里只在 CUDA 上且用户显式指定时再 cast
+        # BERT models often behave poorly with forced bf16/fp16 on older stacks
+        # Cast only on CUDA when the user explicitly requests it
         if self.device.type == "cuda" and self.torch_dtype in [torch.float16, torch.bfloat16]:
             self.model = self.model.to(self.torch_dtype)
 
@@ -114,7 +114,7 @@ class MatsciBERTRetriever:
         query_emb = self.encode_texts([query_text], batch_size=1)   # [1, d]
         doc_embs = self.encode_texts(doc_texts, batch_size=doc_batch_size)  # [n, d]
 
-        # 归一化后点积就是 cosine similarity
+        # Dot product of normalized vectors equals cosine similarity
         scores = torch.matmul(doc_embs, query_emb[0])  # [n]
         return scores.tolist()
 

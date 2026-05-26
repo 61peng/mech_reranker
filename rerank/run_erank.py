@@ -6,8 +6,8 @@ import math
 import argparse
 from typing import List, Dict, Any, Set, Optional, Tuple
 
-# 避免 sbatch 环境中残留 Ray 变量，导致 vLLM 多卡时误连旧 Ray 集群
-# 必须放在 import vllm 之前
+# Clear stale Ray env vars in sbatch so vLLM multi-GPU does not attach to an old cluster
+# Must run before importing vllm
 for k in list(os.environ.keys()):
     if k.startswith("RAY_"):
         os.environ.pop(k, None)
@@ -151,7 +151,7 @@ class ERankReranker:
             "disable_log_stats": disable_log_stats,
         }
 
-        # 单机多卡建议用 mp，避免 sbatch 环境中误连 Ray
+        # Prefer mp backend on single-node multi-GPU to avoid stray Ray connections in sbatch
         if distributed_executor_backend:
             llm_kwargs["distributed_executor_backend"] = distributed_executor_backend
 
@@ -165,15 +165,15 @@ class ERankReranker:
         }
 
         if stop_at_answer:
-            # 如果 vLLM 版本支持 include_stop_str_in_output，可以自行加上。
-            # 但为了避免不同 vLLM 版本不兼容，这里只使用 stop。
+            # Add include_stop_str_in_output if your vLLM version supports it.
+            # Only stop is used here for cross-version compatibility.
             sampling_kwargs["stop"] = ["</answer>"]
 
         self.sampling_params = SamplingParams(**sampling_kwargs)
 
     def truncate(self, text: str, length: Optional[int] = None) -> str:
         """
-        按 tokenizer token 截断。
+        Truncate by tokenizer token count.
         """
         if length is None or text is None:
             return text
@@ -220,11 +220,11 @@ class ERankReranker:
     @staticmethod
     def parse_answer_int(text: str) -> Optional[int]:
         """
-        从 ERank 输出文本中解析 0~10 的整数答案。
+        Parse an integer answer in 0..10 from ERank output text.
         """
         text = (text or "").strip()
 
-        # 1. 标准格式：<answer>7</answer> 或 <answer>7
+        # 1. Standard format: <answer>7</answer> or <answer>7
         match = re.search(
             r"<answer>\s*(10|[0-9])",
             text,
@@ -242,14 +242,14 @@ class ERankReranker:
         if match:
             return int(match.group(1))
 
-        # 3. 如果有 </think>，只在 think 后面找分数，避免把推理里的数字误解析为答案
+        # 3. After </think>, search only the tail to avoid parsing reasoning digits as answers
         if "</think>" in text:
             tail = text.split("</think>")[-1]
             match = re.search(r"\b(10|[0-9])\b", tail)
             if match:
                 return int(match.group(1))
 
-        # 4. 输出很短，例如只有 "7"
+        # 4. Very short output, e.g. only "7"
         short = text.strip()
         if re.fullmatch(r"(10|[0-9])", short):
             return int(short)
@@ -258,8 +258,8 @@ class ERankReranker:
 
     def estimate_answer_prob(self, output, answer_int: int) -> float:
         """
-        尽量从 vLLM 生成 token 的 logprobs 中估计答案 token 的概率。
-        返回 answer token 序列概率。失败则返回 1.0，使最终分数退化为整数分数。
+        Estimate answer-token probability from vLLM generation logprobs.
+        Returns the answer token-sequence probability; on failure returns 1.0 so the score reduces to the integer answer.
 
         final score = answer_int * prob(answer_token_sequence)
         """
@@ -276,7 +276,7 @@ class ERankReranker:
             if not answer_token_ids:
                 return 1.0
 
-            # 找答案 token 序列。为了避免 think 中的数字干扰，优先找最后一次出现。
+            # Find answer token sequence; prefer the last occurrence to avoid digits in reasoning
             best_start = -1
             max_start = len(token_ids) - len(answer_token_ids)
 
@@ -314,11 +314,11 @@ class ERankReranker:
 
     def extract_rank_score_from_output(self, output) -> Tuple[float, int, float, str]:
         """
-        返回:
-            final_score: 连续排序分数，answer_int * answer_prob
-            answer_int: 解析得到的 0~10 整数
-            answer_prob: 答案 token 的概率估计
-            raw_text: 原始输出文本
+        Returns:
+            final_score: continuous ranking score, answer_int * answer_prob
+            answer_int: parsed integer in 0..10
+            answer_prob: estimated probability of the answer tokens
+            raw_text: raw model output
         """
         text = output.outputs[0].text or ""
         text = text.strip()
@@ -345,7 +345,7 @@ class ERankReranker:
         """
         docs: [{"content": "...", "first_stage_score": ...}, ...]
 
-        返回:
+        Returns:
         [
             {
                 "score": final_score,
@@ -511,8 +511,8 @@ def rerank_one_sample_erank(
             )
             x["score"] = x["hybrid_score"]
 
-    # ERank 的分数仍可能并列，因此默认用 first_stage_score 做 tie-breaker。
-    # 如果想纯 ERank 排序，可以设置 --no_use_tiebreak。
+    # ERank scores may tie; default tie-breaker is first_stage_score.
+    # Use --no_use_tiebreak for ERank-only ordering.
     if use_tiebreak:
         scored.sort(
             key=lambda x: (x["score"], x["first_stage_score"]),

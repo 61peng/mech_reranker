@@ -63,8 +63,8 @@ def ensure_matroyshka_inference_code(
     auto_download: bool = True,
 ):
     """
-    尽量避免 git clone，只下载官方 inference 目录下需要的源码文件。
-    如果服务器不能联网，可以手动把这 4 个文件放到 inference_code_dir。
+    Avoid git clone; download only the official inference source files needed.
+    If the server is offline, place these 4 files in inference_code_dir manually.
     """
     os.makedirs(inference_code_dir, exist_ok=True)
 
@@ -107,7 +107,7 @@ def ensure_matroyshka_inference_code(
 
 def parse_int_list(x: str) -> List[int]:
     """
-    例如:
+    Example:
     "8,16" -> [8, 16]
     "20,24" -> [20, 24]
     """
@@ -119,8 +119,8 @@ def parse_int_list(x: str) -> List[int]:
 
 def normalize_score(x) -> float:
     """
-    MatroyshkaReranker 在多 cutoff_layers 下可能返回 list / tuple / tensor / ndarray。
-    这里统一取最后一个分数作为最终排序分数。
+    MatroyshkaReranker may return list / tuple / tensor / ndarray with multiple cutoff_layers.
+    Use the last score as the final ranking score.
     """
     try:
         import torch
@@ -153,8 +153,8 @@ def resolve_model_and_peft_path(
     cache_dir: str,
 ):
     """
-    如果 model_name_or_path 是本地路径，直接用；
-    如果是 HuggingFace repo id，则 snapshot_download 到本地。
+    Use model_name_or_path directly if it is a local path;
+    otherwise snapshot_download from Hugging Face.
     """
     model_path = model_name_or_path
 
@@ -225,21 +225,21 @@ class MatroyshkaBaselineReranker:
         """
         pairs: [[query, passage], [query, passage], ...]
 
-        MatroyshkaReranker 在 cutoff_layers=[20,24] 时通常返回:
+        With cutoff_layers=[20,24], MatroyshkaReranker usually returns:
         [
             [score_layer20_pair1, score_layer20_pair2, ...],
             [score_layer24_pair1, score_layer24_pair2, ...]
         ]
 
-        这里默认使用最后一个 cutoff layer 的分数作为最终分数。
+        By default, use scores from the last cutoff layer as the final score.
         """
         raw_scores = self.reranker.compute_score(pairs)
 
-        # 单条 pair 时，有些实现可能直接返回一个标量
+        # For a single pair, some implementations return a scalar directly
         if not isinstance(raw_scores, list):
             return [normalize_score(raw_scores)]
 
-        # 多 cutoff_layers 情况：
+        # Multiple cutoff_layers:
         # raw_scores = [scores_layer_1, scores_layer_2, ...]
         if (
             len(raw_scores) > 0
@@ -255,7 +255,7 @@ class MatroyshkaBaselineReranker:
 
             return [normalize_score(s) for s in final_layer_scores]
 
-        # 单 cutoff_layer 情况：
+        # Single cutoff_layer:
         # raw_scores = [score_pair1, score_pair2, ...]
         if len(raw_scores) != len(pairs):
             raise ValueError(

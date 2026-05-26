@@ -164,14 +164,14 @@ class Qwen3RerankerWithQueryLinkFusion:
         self.token_true_id = self.tokenizer.convert_tokens_to_ids("yes")
 
         if self.token_false_id is None or self.token_true_id is None:
-            raise ValueError("无法找到 yes/no token id，请检查 tokenizer。")
+            raise ValueError("Could not find yes/no token ids; check the tokenizer.")
 
         # label map
         with open(label_map_path, "r", encoding="utf-8") as f:
             meta = json.load(f)
 
         if "label2id" not in meta:
-            raise ValueError(f"{label_map_path} 中未找到 label2id")
+            raise ValueError(f"label2id not found in {label_map_path}")
 
         self.label2id = meta["label2id"]
         raw_id2label = meta.get("id2label", None)
@@ -237,7 +237,7 @@ class Qwen3RerankerWithQueryLinkFusion:
 
     def process_reranker_inputs(self, pairs: List[str]) -> Dict[str, torch.Tensor]:
         """
-        完全复用原 LoRA reranker 的输入拼接方式。
+        Reuse the same input concatenation as the LoRA reranker.
         """
         inputs = self.tokenizer(
             pairs,
@@ -265,7 +265,7 @@ class Qwen3RerankerWithQueryLinkFusion:
 
     def process_query_cls_inputs(self, queries: List[str]) -> Dict[str, torch.Tensor]:
         """
-        query-level 分类输入：只对 query 本身做分类。
+        Query-level classification input: classify the query text only.
         """
         prompts = [build_query_cls_prompt(q) for q in queries]
         inputs = self.tokenizer(
@@ -285,9 +285,8 @@ class Qwen3RerankerWithQueryLinkFusion:
     @torch.no_grad()
     def compute_reranker_scores(self, pairs: List[str]) -> List[Dict[str, float]]:
         """
-        与原 LoRA reranker 推理代码一致：
-        outputs.logits[:, -1, :]
-        然后取 yes/no 做 softmax 概率和 log-prob 差值。
+        Same as LoRA reranker inference:
+        outputs.logits[:, -1, :], then yes/no softmax probs and log-prob difference.
         """
         inputs = self.process_reranker_inputs(pairs)
         outputs = self.model(**inputs)
@@ -317,7 +316,7 @@ class Qwen3RerankerWithQueryLinkFusion:
     @torch.no_grad()
     def compute_query_link_probs(self, query_texts: List[str]) -> List[Dict[str, Any]]:
         """
-        对 query 做 7 类分类，取最后一个有效 token 的 hidden state 接分类头。
+        7-way query classification using the last valid token hidden state and the classifier head.
         """
         inputs = self.process_query_cls_inputs(query_texts)
         outputs = self.model(
@@ -362,7 +361,7 @@ class Qwen3RerankerWithQueryLinkFusion:
         retrieved_link = " ".join(str(retrieved_link).strip().split())
 
         if retrieved_link not in self.label2id:
-            # 没有 link 时退化成纯 lora
+            # Without a link, fall back to LoRA score only
             return {
                 "link_bonus": 0.0,
                 "matched_link_prob": None,
@@ -406,7 +405,7 @@ def rerank_one_sample(
     query_text = build_query_text(sample)
     evidences = sample.get("evidences", [])
 
-    # 先对 query 只预测一次 link
+    # Predict query link once per query
     query_link_out = reranker.predict_one_query_link(query_text)
     query_link_probs = query_link_out["query_link_probs"]
     pred_query_link_id = query_link_out["pred_query_link_id"]

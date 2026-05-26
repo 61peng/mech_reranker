@@ -51,7 +51,7 @@ class Qwen3Reranker:
         )
 
         if adapter_path:
-            # 加载 LoRA adapter
+            # Load LoRA adapter
             self.model = PeftModel.from_pretrained(
                 base_model,
                 adapter_path,
@@ -69,7 +69,7 @@ class Qwen3Reranker:
         self.token_true_id = self.tokenizer.convert_tokens_to_ids("yes")
 
         if self.token_false_id is None or self.token_true_id is None:
-            raise ValueError("无法找到 yes/no token id，请检查 tokenizer。")
+            raise ValueError("Could not find yes/no token ids; check the tokenizer.")
 
     @staticmethod
     def _parse_dtype(dtype: str):
@@ -170,7 +170,7 @@ def rerank_one_sample(
     query_text = build_query_text(sample)
     evidences = sample.get("evidences", [])
 
-    # 过滤空文本 evidence，避免无效推理
+    # Filter out empty evidence texts to avoid useless inference
     valid_items = []
     for ev in evidences:
         doc_text = build_doc_text(ev)
@@ -240,7 +240,7 @@ def main():
     written = 0
 
     with open(output_path, "a", encoding="utf-8") as fout:
-        # 总数为输入文件的行数
+        # Total number of lines in the input file
         total_samples = sum(1 for _ in open(args.input_path, "r", encoding="utf-8"))
         for sample in tqdm(iter_jsonl(args.input_path), desc="Reranking", total=total_samples):
             total += 1

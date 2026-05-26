@@ -144,11 +144,11 @@ class BGEGemma2LightweightReranker:
             prompt_lengths=prompt_lengths,
         )
 
-        # 只取一个 cutoff layer 的输出
+        # Use output from a single cutoff layer
         pooled_scores = last_logit_pool(outputs.logits[0], outputs.attention_masks[0])
         scores = pooled_scores.detach().cpu().float().tolist()
 
-        # 保证返回 list[float]
+        # Ensure return type is list[float]
         if isinstance(scores, float):
             scores = [scores]
 

@@ -52,8 +52,8 @@ def load_done_pair_ids(output_path: str) -> Set[str]:
 
 def stable_seed(text: str, base_seed: int = 42) -> int:
     """
-    根据 pair_id 构造稳定随机种子。
-    不使用 Python 内置 hash()，避免不同进程 / 不同运行之间不稳定。
+    Build a stable random seed from pair_id.
+    Do not use built-in hash(), which is unstable across processes and runs.
     """
     raw = f"{base_seed}::{text}".encode("utf-8")
     return int(hashlib.md5(raw).hexdigest()[:8], 16)
@@ -102,7 +102,7 @@ class ReasonRankListwiseReranker:
 
     def truncate_doc(self, text: str) -> str:
         """
-        按 tokenizer token 截断 passage，避免单个窗口过长。
+        Truncate passage by tokenizer tokens to avoid overly long windows.
         """
         text = fix_text(text.strip())
         text = re.sub(r"\[(\d+)\]", r"(\1)", text)
@@ -114,8 +114,8 @@ class ReasonRankListwiseReranker:
 
     def build_prompt(self, query: str, window_items: List[Dict[str, Any]]) -> str:
         """
-        按 ReasonRank / RankGPT-style listwise prompt 构造输入。
-        window_items 中的 passage id 是局部编号 [1], [2], ...
+        Build ReasonRank / RankGPT-style listwise prompt input.
+        Passage ids in window_items are local indices [1], [2], ...
         """
         num = len(window_items)
 
@@ -165,8 +165,8 @@ class ReasonRankListwiseReranker:
     @staticmethod
     def parse_ranked_local_indices(output_text: str, num_items: int) -> List[int]:
         """
-        从 ReasonRank 输出中解析局部排序编号。
-        返回 0-based local indices。
+        Parse local ranking indices from ReasonRank output.
+        Returns 0-based local indices.
         """
         if not output_text:
             return list(range(num_items))
@@ -203,7 +203,7 @@ class ReasonRankListwiseReranker:
                 ranked.append(idx)
                 seen.add(idx)
 
-        # 如果模型漏掉某些 passage，则按当前窗口原始顺序补到最后
+        # Append missing passages at the end in original window order
         for idx in range(num_items):
             if idx not in seen:
                 ranked.append(idx)
@@ -219,7 +219,7 @@ class ReasonRankListwiseReranker:
         query_text: str,
     ) -> Tuple[List[Dict[str, Any]], str]:
         """
-        对 current_items[start:end] 进行一次 listwise rerank。
+        Run one listwise rerank pass on current_items[start:end].
         """
         window_items = current_items[start:end]
         prompt = self.build_prompt(query_text, window_items)
@@ -243,7 +243,7 @@ class ReasonRankListwiseReranker:
         items: List[Dict[str, Any]],
     ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
         """
-        使用 sliding-window listwise reranking。
+        Sliding-window listwise reranking.
         """
         n = len(items)
         current_items = list(items)
@@ -306,7 +306,7 @@ def rerank_one_sample_reasonrank(
 
     evidences = list(sample.get("evidences", []))
 
-    # 关键修改：固定随机打乱候选 evidence，避免正例集中在前面造成位置偏置
+    # Shuffle candidates with a stable seed to reduce position bias when positives cluster at the top
     if shuffle_candidates:
         rng = random.Random(stable_seed(sample["pair_id"], shuffle_seed))
         rng.shuffle(evidences)
@@ -338,8 +338,8 @@ def rerank_one_sample_reasonrank(
     results = []
 
     for rank, item in enumerate(reranked_items, start=1):
-        # listwise reranker 没有显式 relevance score。
-        # 为了兼容现有评估代码，这里用 rank-derived score。
+        # Listwise reranker has no explicit relevance score.
+        # Use rank-derived score for compatibility with existing eval code.
         results.append({
             "evidence_id": item["evidence_id"],
             "score": 1.0 / rank,

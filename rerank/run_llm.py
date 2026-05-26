@@ -20,7 +20,7 @@ def load_instruction(path: str) -> str:
 
 def build_evidence_list_text(evidences: List[Dict[str, Any]]) -> str:
     """
-    为了尽量稳定解析，这里把 evidence 列表组织成紧凑 JSON。
+    Pack the evidence list as compact JSON for more stable parsing.
     """
     packed = []
     for ev in evidences:
@@ -40,7 +40,7 @@ def compose_prompt(
     evidence_list_text = build_evidence_list_text(evidences)
 
 
-    # 否则直接把输入拼在后面
+    # Append inputs after the instruction block
     return (
         f"{instruction}\n\n"
         f"Cause aspect:\n{cause_aspect}\n\n"
@@ -51,25 +51,25 @@ def compose_prompt(
 
 def extract_json_block(text: str) -> Optional[str]:
     """
-    尽量鲁棒地从模型输出中提取 JSON。
+    Extract JSON from model output as robustly as possible.
     """
     if not text:
         return None
 
     text = text.strip()
 
-    # 去掉 markdown code fence
+    # Strip markdown code fences
     text = re.sub(r"^```(?:json)?\s*", "", text)
     text = re.sub(r"\s*```$", "", text)
 
-    # 优先直接整体解析
+    # Try parsing the full string first
     try:
         json.loads(text)
         return text
     except Exception:
         pass
 
-    # 回退：截取第一个 {...}
+    # Fallback: extract the first {...} block
     match = re.search(r"\{.*\}", text, flags=re.DOTALL)
     if match:
         candidate = match.group(0)
@@ -123,10 +123,10 @@ def validate_and_fix_ranked_ids(
     evidences: List[Dict[str, Any]]
 ) -> List[int]:
     """
-    保证输出的 id 列表与输入 evidence 一一对应且不重复。
-    若模型漏掉或重复，做最小修复：
-    - 保留合法且首次出现的 id
-    - 将缺失的 id 按原始顺序补到最后
+    Ensure output ids match input evidence one-to-one without duplicates.
+    If the model omits or repeats ids, apply minimal repair:
+    - Keep valid ids on first occurrence
+    - Append missing ids in original order at the end
     """
     valid_ids = [ev["evidence_id"] for ev in evidences]
     valid_set = set(valid_ids)
@@ -184,16 +184,16 @@ def rerank_one_sample_llm(
     effect_aspect = sample.get("effect_aspect", "")
     evidences = sample.get("evidences", [])
 
-    # 过滤空文本 evidence
+    # Filter out empty evidence texts
     valid_evidences = []
-    random.shuffle(evidences)  # 打乱顺序，避免模型过度依赖输入顺序
+    random.shuffle(evidences)  # Shuffle to reduce position bias
     for eid, ev in enumerate(evidences):
         doc_text = build_doc_text(ev)
         if doc_text:
             ev_copy = dict(ev)
             ev_copy["evidence_id"] = eid
             valid_evidences.append(ev_copy)
-    # random.shuffle(valid_evidences)  # 再次打乱，增加鲁棒性
+    # random.shuffle(valid_evidences)  # Optional second shuffle for robustness
     if not valid_evidences:
         return {
             "pair_id": sample["pair_id"],

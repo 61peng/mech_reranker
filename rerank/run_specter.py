@@ -12,9 +12,8 @@ from adapters import AutoAdapterModel
 
 def build_query_text(sample: Dict[str, Any]) -> str:
     """
-    query 文本构造方式：
-    优先使用 pair_text；
-    否则回退到结构化拼接。
+    Query text construction:
+    prefer pair_text; otherwise fall back to structured fields.
     """
     pair_text = sample.get("pair_text", None)
     if pair_text is not None and str(pair_text).strip():
@@ -28,9 +27,8 @@ def build_query_text(sample: Dict[str, Any]) -> str:
 
 def build_doc_text(ev: Dict[str, Any]) -> str:
     """
-    evidence 文本构造方式：
-    primary 一般有 statement；
-    secondary 可能只有 original_context。
+    Evidence text construction:
+    primary usually has statement; secondary may only have original_context.
     """
     if ev.get("statement"):
         return str(ev["statement"]).strip()
@@ -78,11 +76,11 @@ def batched(lst: List[Any], batch_size: int):
 
 class Specter2Embedder:
     """
-    使用 SPECTER2 family 做 embedding：
-    - query_encoder: 建议 allenai/specter2_adhoc_query
-    - doc_encoder:   建议 allenai/specter2
+    SPECTER2-family embeddings:
+    - query_encoder: recommended allenai/specter2_adhoc_query
+    - doc_encoder:   recommended allenai/specter2
 
-    两者都需要基于 allenai/specter2_base + adapter 加载。
+    Both load from allenai/specter2_base + adapters.
     """
     def __init__(
         self,
@@ -153,7 +151,7 @@ class Specter2Embedder:
 
         with torch.no_grad():
             outputs = model(**inputs)
-            # 官方示例：取 [CLS] 向量
+            # Official example: use [CLS] embedding
             emb = outputs.last_hidden_state[:, 0, :]
             emb = F.normalize(emb, p=2, dim=-1)
 

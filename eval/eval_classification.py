@@ -52,7 +52,7 @@ def evaluate_one_file(jsonl_path):
     gold_labels, pred_labels = collect_cls_predictions(jsonl_path)
 
     if len(gold_labels) == 0:
-        raise ValueError(f"{jsonl_path} 中没有有效样本。")
+        raise ValueError(f"No valid samples in {jsonl_path}.")
 
     report = classification_report(
         gold_labels,
@@ -93,13 +93,13 @@ def main():
         "--input_dir",
         type=str,
         default="output/report_v2",
-        help="九个 jsonl 文件所在目录",
+        help="Directory containing the nine jsonl files",
     )
     parser.add_argument(
         "--output_json",
         type=str,
         default="images/query_link_eval_summary.json",
-        help="输出汇总 json 路径",
+        help="Output path for the summary JSON",
     )
     args = parser.parse_args()
 
@@ -121,7 +121,7 @@ def main():
             input_path = build_input_path(args.input_dir, model, head_key)
 
             if not os.path.exists(input_path):
-                raise FileNotFoundError(f"文件不存在: {input_path}")
+                raise FileNotFoundError(f"File not found: {input_path}")
 
             metrics = evaluate_one_file(input_path)
             results["data"][model][head_name] = metrics

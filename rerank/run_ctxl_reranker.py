@@ -12,7 +12,7 @@ from utils.build_prompt import build_query_text, build_doc_text
 
 def format_prompt(query: str, instruction: str, doc: str) -> str:
     """
-    ContextualAI/ctxl-rerank-v2-instruct-multilingual-6b 官方 prompt 模板
+    Official prompt template for ContextualAI/ctxl-rerank-v2-instruct-multilingual-6b
     """
     if instruction:
         instruction = f" {instruction}"
@@ -114,8 +114,7 @@ class ContextualAIReranker:
     @torch.no_grad()
     def compute_scores(self, prompts: List[str]) -> List[float]:
         """
-        官方方式：
-        取最后一个位置的 logits[:, 0] 作为 rerank 分数
+        Official scoring: use logits[:, 0] at the last position as the rerank score
         """
         enc = self.tokenizer(
             prompts,

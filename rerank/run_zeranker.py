@@ -12,16 +12,6 @@ from transformers import AutoTokenizer, AutoModelForCausalLM
 from tqdm import tqdm
 from utils.build_prompt import build_query_text, build_doc_text
 
-# def build_prompt(query: str, doc: str, instruction: str) -> str:
-#     return (
-#         "You are a relevance reranker.\n"
-#         f"Instruction: {instruction}\n"
-#         "Given a query and a candidate document, determine whether the document is relevant.\n"
-#         "Answer with only one word: yes or no.\n\n"
-#         f"Query:\n{query}\n\n"
-#         f"Document:\n{doc}\n\n"
-#         "Answer:"
-#     )
 
 def format_instruction(instruction: str, query: str, doc: str) -> str:
     return (

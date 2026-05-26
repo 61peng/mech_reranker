@@ -7,6 +7,11 @@ import torch
 from tqdm import tqdm
 from transformers import AutoModel
 
+import sys
+# Add project root to path for imports
+project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, project_root)
+from utils.build_prompt import build_query_text, build_doc_text
 
 def format_instruction(instruction: str, query: str) -> str:
     """
@@ -19,39 +24,6 @@ def format_instruction(instruction: str, query: str) -> str:
     )
 
 
-def build_query_text(sample: Dict[str, Any]) -> str:
-    """
-    query 文本构造方式与原脚本保持一致。
-    默认直接用 pair_text；如果没有，就回退到结构化拼接。
-    """
-    pair_text = sample.get("pair_text", None)
-    if pair_text is not None and str(pair_text).strip():
-        return pair_text.strip()
-
-    link = sample.get("link", "")
-    cause = sample.get("cause_aspect", "")
-    effect = sample.get("effect_aspect", "")
-    return f"[LINK] {link} [CAUSE] {cause} [EFFECT] {effect}".strip()
-
-
-def build_doc_text(ev: Dict[str, Any]) -> str:
-    """
-    evidence 文本构造方式与原脚本保持一致。
-    primary 一般有 statement；
-    secondary 可能没有 statement，常见是 original_context。
-    """
-    if ev.get("statement"):
-        return str(ev["statement"]).strip()
-
-    if ev.get("original_context"):
-        return str(ev["original_context"]).strip()
-
-    # 最后兜底：把少量关键字段拼起来
-    fields = []
-    for k in ["statement", "original_context", "type"]:
-        if ev.get(k):
-            fields.append(f"{k}: {ev[k]}")
-    return "\n".join(fields).strip()
 
 
 class JinaReranker:

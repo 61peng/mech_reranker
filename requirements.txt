@@ -1,0 +1,19 @@
+# Core dependencies for rerank, training, and eval scripts.
+# Install: uv pip install -r requirements.txt
+#
+# PyTorch: install a build matching your CUDA driver separately if needed, e.g.
+#   uv pip install torch --index-url https://download.pytorch.org/whl/cu128
+
+torch>=2.10.0
+transformers>=4.51.0,<4.52
+accelerate>=1.13.0
+peft>=0.18.0
+datasets>=3.6.0
+adapters>=1.2.0
+scikit-learn>=1.8.0
+pandas>=2.3.0
+numpy>=2.4.0
+tqdm>=4.67.0
+rank-bm25>=0.2.2
+huggingface-hub>=0.36.0
+openai>=2.28.0

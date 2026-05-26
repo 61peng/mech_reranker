@@ -3,6 +3,7 @@ from openai import OpenAI
 import torch
 
 def load_model(engine, model_path):
+    llm = None
     from vllm import LLM
     if engine == "vllm":
         # tensor_parallel_size为能使用的GPU数量
@@ -39,43 +40,10 @@ def generate_answer_vllm(llm, messages, max_tokens=8196):
     answer = answer.strip()
     return answer
 
-def generate_answer_api(messages, model_name, max_tokens=8196):
-    if model_name == "deepseek-chat":
-        base_url = "https://api.deepseek.com"
-        api_key='sk-1b58ecfdc4174a9dbbfc511b28fbd6b1'
-    else:
-        base_url="https://dashscope.aliyuncs.com/compatible-mode/v1"
-        api_key="sk-bb1a33f6cf9747bc821ecd5d33ee6586"
-    client = OpenAI(
-        base_url=base_url,
-        api_key=api_key,
-    )
-    try:
-        chat_completion = client.chat.completions.create(
-            messages=messages,
-            model=model_name,
-            max_tokens=max_tokens,
-            stream=False,
-            extra_body={
-                "chat_template_kwargs": {"enable_thinking": False},
-            },
-            response_format={"type": "json_object"},
-        )
-        output = chat_completion.choices[0].message.content
-        # 如果output是数字字符串，则返回None
-        obj = json.loads(output)
-        if not isinstance(obj, (dict, list)):
-            raise ValueError("Parsed JSON is not a dict or list")
-    except Exception as e:
-        output = None
-        print("API error: " + str(e))
-    return output
-
-
-def generate_answer_local_api(messages, model_name, max_tokens=8196):
+def generate_answer_local_api(messages, model_name, url, max_tokens=8196):
     client = OpenAI(
         api_key="not used",
-        base_url="http://172.17.65.43:8001/v1",
+        base_url=url,
     )
     try:
         chat_completion = client.chat.completions.create(

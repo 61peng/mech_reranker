@@ -1,0 +1,7 @@
+# Optional: vLLM-based rerankers (run_erank.py, run_rank1.py, run_reasonrank.py)
+# Install after requirements.txt:
+#   uv pip install -r requirements-vllm.txt
+
+-r requirements.txt
+vllm>=0.13.0
+ftfy>=6.3.0

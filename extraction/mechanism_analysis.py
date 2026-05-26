@@ -1,9 +1,13 @@
 import os
+import sys
+from pathlib import Path
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(PROJECT_ROOT))
 import json
 import argparse
 from pathlib import Path
 from tqdm import tqdm
-from utils import generate_answer_local_api, generate_answer_api
+from utils.get_api import generate_answer_local_api, generate_answer_api
 import concurrent.futures
 
 
@@ -88,6 +92,7 @@ def process_one_paper(
     fullpaper_root: Path,
     out_dir: Path,
     model_name: str,
+    url: str,
     engine: str = "api",
     force: bool = False
 ):
@@ -160,7 +165,7 @@ def process_one_paper(
                     if engine == "api":
                         output = generate_answer_api(messages, model_name)
                     elif engine == "local_api":
-                        output = generate_answer_local_api(messages, model_name)
+                        output = generate_answer_local_api(messages, model_name, url)
                 except Exception as e:
                     print(f"❌ Model generation failed for {doi} | {link}: {e}")
                     output = None
@@ -185,11 +190,13 @@ def process_one_paper(
 
 def main():
     parser = argparse.ArgumentParser(description="机制分析阶段：基于 evidence 提取因果机制")
-    parser.add_argument("--model_name", type=str, default="Qwen3-Next-80B-A3B-Instruct",
+    parser.add_argument("--model_name", type=str, default="gemma-4-31b-it",
                         choices=["qwen-plus-latest", "deepseek-chat", "Qwen3-Next-80B-A3B-Instruct", "qwen3-max"])
+    parser.add_argument("--url", type=str, default="http://172.17.65.42:8008/v1",
+                        help="URL for local API endpoint (only used if --engine is set to local_api)")
     parser.add_argument("--engine", type=str, default="local_api",
                         choices=["vllm", "local_api", "api"])
-    parser.add_argument("--journal_name", type=str, default="Progress_in_Materials_Science")
+    parser.add_argument("--journal_name", type=str, default="Biomaterials")
     parser.add_argument("--force", type=bool, default=False,
                         help="If set, overwrite existing per-doi output files")
     parser.add_argument('--workers', type=int, default=8, 
@@ -197,7 +204,7 @@ def main():
     args = parser.parse_args()
 
     evidence_dir = Path(f"output_file/{args.journal_name}/json/evidence")
-    fullpaper_root = Path(f"solved_pdf/{args.journal_name}")
+    fullpaper_root = Path(f"matmech/solved_pdf/{args.journal_name}")
     out_dir = Path(f"output_file/{args.journal_name}/raw/mechanism")
     out_dir.mkdir(parents=True, exist_ok=True)
     
@@ -209,7 +216,7 @@ def main():
 
     # 构造任务参数列表（每项为一个 tuple，方便并发传参）
     tasks = [
-        (json_path, fullpaper_root, out_dir, args.model_name, args.engine, args.force)
+        (json_path, fullpaper_root, out_dir, args.model_name, args.url, args.engine, args.force)
         for json_path in json_files
     ]
 

@@ -264,7 +264,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--input_path", type=str, default="dataset/test.jsonl")
     parser.add_argument("--instruction_path", type=str, default="instruction/rerank_llm.md")
-    parser.add_argument("--model_name", type=str, default="Qwen3-Next-80B-A3B-Instruct")
+    parser.add_argument("--model_name", type=str, default=None)
     parser.add_argument("--max_tokens", type=int, default=10000)
     parser.add_argument("--max_retries", type=int, default=3)
     parser.add_argument("--sleep_seconds", type=float, default=0.5)

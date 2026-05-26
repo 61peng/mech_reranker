@@ -26,43 +26,44 @@ Mechanism-aware evidence retrieval is different from conventional semantic retri
 
 ## Environment Setup
 
-This project uses `uv` for environment management.
+This project uses [uv](https://docs.astral.sh/uv/) for environment management. Dependency versions are pinned in `requirements.txt` (core) and `requirements-vllm.txt` (optional vLLM stack), not duplicated in this README.
 
-### 1. Install uv
-
-If `uv` is not installed, install it first:
-
-```bash
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
-
-### 2. Create a virtual environment
+### 1. Create a virtual environment
 
 ```bash
 uv venv --python 3.12
-```
-
-Activate the environment:
-
-```bash
 source .venv/bin/activate
 ```
 
-### 3. Install dependencies
-
-
+### 2. Install core dependencies
 
 ```bash
-uv pip install torch transformers accelerate peft datasets scikit-learn pandas numpy tqdm
+uv pip install -r requirements.txt
 ```
 
-Depending on the rerankers and baselines used, additional packages may be required, such as:
+For GPU experiments, install a PyTorch build that matches your CUDA driver before or after the command above, for example:
 
 ```bash
-uv pip install sentence-transformers rank-bm25 openai
+uv pip install torch --index-url https://download.pytorch.org/whl/cu128
 ```
 
-For GPU-based experiments, please install the PyTorch version compatible with your CUDA environment.
+### 3. Optional extras by script
+
+| Scripts | Extra install |
+| --- | --- |
+| `run_bm25.py`, `run_tf-idf.py`, `run_qlm.py` | covered by `requirements.txt` |
+| `run_specter.py`, `run_specter_contrastive.py` | `adapters` (included in core) |
+| `run_llm.py` | `openai` (included in core); configure API in `utils/get_api.py` |
+| `run_erank.py`, `run_rank1.py`, `run_reasonrank.py` | `uv pip install -r requirements-vllm.txt` |
+| `run_Matroyshka-ReRanker.py` | `huggingface-hub` (included in core) |
+
+To reproduce the full environment from an existing venv:
+
+```bash
+uv pip freeze > requirements-lock.txt
+```
+
+Use `requirements-lock.txt` only for exact reproduction; prefer `requirements.txt` for day-to-day setup.
 
 ## Data Preparation
 

@@ -1,4 +1,8 @@
 import os
+import sys
+# Add project root to path for imports
+project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+sys.path.insert(0, project_root)
 import json
 import argparse
 from typing import List, Dict, Any, Set, Iterable
@@ -6,31 +10,7 @@ from typing import List, Dict, Any, Set, Iterable
 import torch
 from tqdm import tqdm
 from transformers import AutoModelForCausalLM, AutoTokenizer
-
-
-def build_query_text(sample: Dict[str, Any]) -> str:
-    pair_text = sample.get("pair_text", None)
-    if pair_text is not None and str(pair_text).strip():
-        return pair_text.strip()
-
-    link = sample.get("link", "")
-    cause = sample.get("cause_aspect", "")
-    effect = sample.get("effect_aspect", "")
-    return f"[LINK] {link} [CAUSE] {cause} [EFFECT] {effect}".strip()
-
-
-def build_doc_text(ev: Dict[str, Any]) -> str:
-    if ev.get("statement"):
-        return str(ev["statement"]).strip()
-
-    if ev.get("original_context"):
-        return str(ev["original_context"]).strip()
-
-    fields = []
-    for k in ["statement", "original_context", "type"]:
-        if ev.get(k):
-            fields.append(f"{k}: {ev[k]}")
-    return "\n".join(fields).strip()
+from utils.build_prompt import build_query_text, build_doc_text
 
 
 def last_logit_pool(logits: torch.Tensor,

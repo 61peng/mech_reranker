@@ -2,7 +2,6 @@
 # -*- coding: utf-8 -*-
 
 import os
-os.environ["CUDA_VISIBLE_DEVICES"] = "7"  # 可根据需要调整或改为动态配置
 import sys
 # Add project root to path for imports
 project_root = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))

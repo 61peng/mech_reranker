@@ -6,6 +6,7 @@ __pycache__
 
 # Data / outputs / large files
 log/
+extraction/
 data_process/
 output/*
 dataset/

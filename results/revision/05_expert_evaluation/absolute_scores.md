@@ -3,7 +3,7 @@
 Figure: [`../../images/05_expert_evaluation_absolute_score_heatmap.pdf`](../../images/05_expert_evaluation_absolute_score_heatmap.pdf)  
 (composite with pairwise: [`../../images/05_expert_evaluation_absolute_and_pairwise.pdf`](../../images/05_expert_evaluation_absolute_and_pairwise.pdf)).
 
-Experts: `qwen3.8-27b-fp8` (expert_1), `gemma-4-31B-it` (expert_2); Top-20.  
+Top-20 lists; scores pooled across two domain experts.  
 Raw JSON: `valid_check/results_absolute/`. Full dump: `valid_check/summary_all/summary.json` → `absolute`.
 
 | System | causal | mechanism | specificity | sufficiency | usability | n |

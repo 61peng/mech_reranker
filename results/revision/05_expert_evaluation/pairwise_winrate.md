@@ -3,7 +3,7 @@
 Figure: [`../../images/05_expert_evaluation_pairwise_winrate_bars.pdf`](../../images/05_expert_evaluation_pairwise_winrate_bars.pdf)  
 (composite with absolute: [`../../images/05_expert_evaluation_absolute_and_pairwise.pdf`](../../images/05_expert_evaluation_absolute_and_pairwise.pdf)).
 
-Experts: `qwen3.8-27b-fp8`, `gemma-4-31B-it`; Top-20.  
+Top-20 lists; preferences pooled across two domain experts.  
 Raw JSON: `valid_check/results_pairwise/`. Full dump: `valid_check/summary_all/summary.json` → `pairwise`.
 
 | Baseline | n | Mech wins | Baseline wins | Ties | Mech win rate | Win rate excl. tie |

@@ -1,0 +1,100 @@
+\begin{table}[!htbp]
+\centering
+\caption{PSPP shortcut controls on the original and revised
+benchmarks using the 0.6B model.}
+\label{tab:pspp_shortcut_controls}
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+
+\begin{tabularx}{\linewidth}
+{@{}l
+*{3}{>{\centering\arraybackslash}X}|
+*{3}{>{\centering\arraybackslash}X}@{}}
+\hline
+
+\rowcolor{headerblue}
+&
+\multicolumn{3}{c|}{\textbf{Original benchmark}} &
+\multicolumn{3}{c}{\textbf{Revised benchmark}} \\
+\cline{2-4}\cline{5-7}
+
+\rowcolor{headerblue}
+\textbf{Scoring setting} &
+\textbf{MRR} &
+\textbf{R-Prec.} &
+\textbf{nDCG@20} &
+\textbf{MRR} &
+\textbf{R-Prec.} &
+\textbf{nDCG@20} \\
+\hline
+
+Listwise reranker &
+\psppvalue{89.33}{0.55} &
+\psppvalue{56.65}{0.63} &
+\psppvalue{72.91}{0.52} &
+\psppvalue{94.87}{0.41} &
+\psppvalue{55.89}{0.42} &
+\psppvalue{70.94}{0.40} \\
+
++ Predicted PSPP &
+\psppup{89.46}{0.54} &
+\psppup{59.71}{0.65} &
+\psppup{75.20}{0.54} &
+\psppdown{94.85}{0.41} &
+\psppdown{53.33}{0.41} &
+\psppdown{68.71}{0.41} \\
+
++ Shuffled PSPP &
+\psppdown{85.04}{0.64} &
+\psppdown{51.53}{0.66} &
+\psppdown{67.90}{0.56} &
+\psppdown{93.55}{0.44} &
+\psppdown{52.62}{0.43} &
+\psppdown{67.76}{0.41} \\
+
++ Random PSPP &
+\psppdown{72.24}{0.84} &
+\psppdown{37.92}{0.63} &
+\psppdown{54.14}{0.61} &
+\psppdown{86.89}{0.60} &
+\psppdown{41.84}{0.42} &
+\psppdown{56.49}{0.47} \\
+
++ Oracle PSPP &
+\psppup{93.08}{0.46} &
+\psppup{65.23}{0.62} &
+\psppup{79.94}{0.48} &
+\psppup{96.01}{0.37} &
+\psppdown{53.11}{0.42} &
+\psppdown{68.72}{0.40} \\
+
+PSPP-only &
+\psppdown{73.73}{0.96} &
+\psppdown{38.73}{0.77} &
+\psppdown{48.84}{0.75} &
+\psppdown{78.24}{0.89} &
+\psppdown{21.67}{0.39} &
+\psppdown{33.13}{0.45} \\
+
+\hline
+
+\end{tabularx}
+\endgroup
+
+\par\vspace{2pt}
+{\footnotesize\raggedright
+\textit{Note.}
+Scores are reported as point estimate $\pm$ bootstrap standard
+deviation over 1000 query resamples (seed 0).
+Listwise uses the dedicated stage-1 prediction; + Predicted PSPP ranks by
+\texttt{final\_score}. Shuffled/Random/Oracle re-fuse on \texttt{score\_lora}.
+Ties follow \texttt{eval\_rerank} for saved score fields, otherwise score then
+\texttt{evidence\_id}.
+\textcolor{green!45!black}{Green} and \textcolor{red!75!black}{red} backgrounds indicate higher and lower mean
+scores, respectively, relative to the Listwise reranker
+within the same benchmark version.
+\par}
+\end{table}

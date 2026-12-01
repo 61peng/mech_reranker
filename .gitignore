@@ -6,26 +6,17 @@ __pycache__
 
 # Data / outputs / large files
 log/
-extraction/
-data_process/
 output/*
-dataset/
-images/
 instruction/
-matmech/
+# Canonical data under data/
+data/
 model/
-output_file/
+# Part1 pipeline (local-only; not uploaded with Part2)
+rebuild_matmech/
+annotation_system/
 pre-test/
-retrieval/
-third_party/
 valid_check/
-eval/eval_cluster_result.py
-eval/eval_compose_sweep.py
-eval/eval_rerank_label.py
-eval/eval_lambda_sweep.py
-eval/eval_result_with_lambda.py
-eval/eval_result_by_category.py
-rerank/run_specter_contrastive.py
+outdated/
 # Slurm scripts
 run_*.sbatch
 pyrightconfig.json

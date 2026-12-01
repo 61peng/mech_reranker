@@ -1,0 +1,63 @@
+\begin{table}[!htbp]
+\centering
+\caption{Ranking performance with same-PSPP hard negatives.
+All positive evidence is retained, while negative candidates
+are restricted to the query's gold PSPP link type.}
+\label{tab:pspp_same_type_controls}
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.2}
+
+\begin{tabularx}{\linewidth}
+{@{}l|l|*{5}{>{\centering\arraybackslash}X}@{}}
+\hline
+
+\textbf{Benchmark} &
+\textbf{Scoring setting} &
+\textbf{R@20} &
+\textbf{MRR} &
+\textbf{MAP} &
+\textbf{R-Prec.} &
+\textbf{nDCG@20} \\
+\hline
+
+\multirow{2}{*}{Original} &
+Listwise reranker &
+\psppvalue{83.60}{0.49} &
+\psppvalue{93.31}{0.45} &
+\psppvalue{72.38}{0.57} &
+\psppvalue{66.01}{0.61} &
+\psppvalue{80.70}{0.48} \\
+
+&
++ Predicted PSPP &
+\psppvalue{83.60}{0.49} &
+\psppvalue{93.31}{0.45} &
+\psppvalue{72.38}{0.57} &
+\psppvalue{66.01}{0.61} &
+\psppvalue{80.70}{0.48} \\
+\hline
+
+\multirow{2}{*}{Revised} &
+Listwise reranker &
+\psppvalue{67.59}{0.53} &
+\psppvalue{96.76}{0.32} &
+\psppvalue{70.12}{0.46} &
+\psppvalue{63.06}{0.45} &
+\psppvalue{77.61}{0.41} \\
+
+&
++ Predicted PSPP &
+\psppvalue{63.27}{0.52} &
+\psppvalue{96.36}{0.34} &
+\psppvalue{65.25}{0.46} &
+\psppvalue{58.73}{0.45} &
+\psppvalue{73.74}{0.42} \\
+\hline
+
+\end{tabularx}
+\endgroup
+
+\end{table}

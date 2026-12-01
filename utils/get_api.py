@@ -1,4 +1,5 @@
 import json
+import os
 from openai import OpenAI
 import torch
 
@@ -40,9 +41,26 @@ def generate_answer_vllm(llm, messages, max_tokens=8196):
     answer = answer.strip()
     return answer
 
-def generate_answer_local_api(messages, model_name, url, max_tokens=8196):
+def generate_answer_local_api(
+    messages,
+    model_name,
+    url,
+    max_tokens=8196,
+    api_key=None,
+):
+    """Call an OpenAI-compatible chat endpoint.
+
+    ``api_key`` defaults to env ``OPENAI_API_KEY`` / ``LOCAL_LLM_API_KEY``, then
+    a non-secret placeholder for keyless local servers.
+    """
+    if api_key is None:
+        api_key = (
+            os.environ.get("OPENAI_API_KEY")
+            or os.environ.get("LOCAL_LLM_API_KEY")
+            or "EMPTY"
+        )
     client = OpenAI(
-        api_key="not used",
+        api_key=api_key,
         base_url=url,
     )
     try:

@@ -17,12 +17,12 @@ Mechanism-aware evidence retrieval is different from conventional semantic retri
 
 ### Main Components
 
-* `rerank/`: retrieval and reranking scripts for different baselines and proposed models.
-* `training/`: scripts for constructing training data and training dense retrieval, contrastive learning, and link classification models.
-* `eval/`: evaluation scripts for ranking results, category-level performance, and fusion parameter analysis.
-* `utils/`: utility functions for prompt construction, API access, and shared processing functions.
-* `matmech/`: local data directory. This directory is not tracked by Git.
+* `pipeline/`: Part2 code — `retrieval/`, `rerank/`, `training/`, `eval/` (`eval/` metrics, `analyze/` data, `plot/` figures), plus `paths.py` and `prompts/`.
+* `utils/`: shared prompt / API helpers.
+* `data/`: `matmech/`, `rebuilded_matmech/` (Part1 outputs), `pipeline_output/{retrieval,training,rerank}/`, `analysis/<NN>_<section>_<slug>/` (revision analysis tables). Not tracked by Git.
+* `rebuild_matmech/`: Part1 scripts that read `data/matmech` and write `data/rebuilded_matmech` (see `rebuild_matmech/README.md`).
 * `model/`: local model directory for base models and trained checkpoints. This directory is not tracked by Git.
+* `results/`: reviewer-facing package (small CSV/MD tables + figures). See [`results/README.md`](results/README.md) for the directory contract. Do not put raw prediction jsonl here.
 
 ## Environment Setup
 
@@ -72,9 +72,8 @@ The full dataset is not included in this repository yet.
 The expected data directory is:
 
 ```text
-matmech/
-├── mechanism_data/
-└── solved_pdf/
+data/pipeline_output/retrieval/
+├── test.jsonl
 ```
 
 A typical retrieval instance contains a target causal relation and a set of candidate evidence items. Each candidate evidence item is ranked according to whether it provides mechanism-level support for the target causal relation.
@@ -105,100 +104,83 @@ model/
 
 ## Running Baselines and Rerankers
 
-The `rerank/` directory contains scripts for different retrieval and reranking methods.
+The `pipeline/rerank/` directory contains scripts for different retrieval and reranking methods.
 
 Examples include:
 
 ```bash
-python rerank/run_bm25.py
+python pipeline/rerank/run_bm25.py
 ```
 
 ```bash
-python rerank/run_tf-idf.py
+python pipeline/rerank/run_tf-idf.py
 ```
 
 ```bash
-python rerank/run_matscibert.py
+python pipeline/rerank/run_matscibert.py
 ```
 
 ```bash
-python rerank/run_specter.py
+python pipeline/rerank/run_specter.py
 ```
 
 ```bash
-python rerank/run_qwen3_reranker.py
+python pipeline/rerank/run_qwen3_reranker.py
 ```
 
 ```bash
-python rerank/run_qwen3_final.py
+python pipeline/rerank/run_qwen3_final.py
 ```
 
 Please check the corresponding script for input paths, output paths, and model configuration.
 
 ## Evaluation
 
-To evaluate ranking results, run:
+Revision eval code lives under `pipeline/eval/{eval,analyze,plot}/`. Shared ranking helpers:
 
 ```bash
-python eval/eval_result.py
+python -u pipeline/eval/eval/eval_rerank.py --input_path ...
+python -u pipeline/eval/eval/eval_rerank_bootstrap.py --input_path ... --type baseline
+python -u pipeline/eval/eval/export_06_main_results_tables.py
 ```
 
-The evaluation scripts support different analysis settings, including:
-
-* Overall ranking performance.
-* Category-level performance.
-* Lambda sweep for PSPP-guided fusion.
-* Composition-based fusion analysis.
-* Reranking label evaluation.
-* Classification evaluation.
-
-Main evaluation scripts include:
+Section scripts follow `<NN>_<section>_<slug>` naming, e.g.:
 
 ```bash
-python eval/eval_result.py
-python eval/eval_result_with_lambda.py
-python eval/eval_lambda_sweep.py
-python eval/eval_result_by_category.py
+python -u pipeline/eval/eval/eval_04_generalization_subfield_performance.py
+python -u pipeline/eval/analyze/analyze_01_benchmark_dataset_stats.py
+python -u pipeline/eval/plot/plot_03_end_to_end_candidate_pool_size.py
 ```
 
-The evaluation metrics may include ranking metrics such as:
-
-* nDCG@K
-* MAP
-* MRR
-* Recall@K
-* Hit@K
-* R-Precision
-
-Please check the configuration inside each evaluation script for the exact metric settings and input paths.
+See [`pipeline/eval/README.md`](pipeline/eval/README.md) and [`results/revision/README.md`](results/revision/README.md). Metrics typically include nDCG@K, MAP, MRR, Recall@K, Hit@K, R-Precision.
 
 ## Training
 
-The `training/` directory contains scripts for preparing training data and training different model components.
+The `pipeline/training/` directory contains scripts for preparing training data and training different model components.
 
 ### Generate training data
 
 Example scripts:
 
 ```bash
-python training/generate_qwen_data.py
-python training/generate_pair_training_data.py
-python training/generate_specter_data.py
-python training/generate_classification_data.py
+python pipeline/training/generate_qwen_data.py
+python pipeline/training/generate_pair_training_data.py
+python pipeline/training/generate_specter_data.py
+python pipeline/training/generate_classification_data.py
 ```
 
 ### Train dense retrieval or contrastive models
 
 ```bash
-python training/train_biencoder_sft.py
-python training/train_specter2_contrastive.py
+python pipeline/training/train_biencoder_sft.py
+python pipeline/training/train_specter2_contrastive.py
 ```
 
 ### Train link classification models
 
 ```bash
-python training/train_link_classifier.py
-python training/train_link_classifier_v2.py
+python pipeline/training/train_link_classifier.py
+python pipeline/training/train_link_classifier_v2.py
 ```
 
 More detailed training instructions will be added later.

@@ -1,0 +1,117 @@
+{
+  "meta": {
+    "train_selected": "data/pipeline_output/retrieval/step4_selected_query/draft/selected_train_queries_v2.jsonl",
+    "test_selected": "data/pipeline_output/retrieval/step4_selected_query/draft/selected_test_queries.jsonl",
+    "train_dataset": "data/pipeline_output/retrieval/step5_build_dataset/origin_draft/train.jsonl",
+    "test_dataset": "data/pipeline_output/retrieval/step5_build_dataset/origin_draft/test.jsonl",
+    "pair_data_root": "data/pipeline_output/retrieval/step1_pair_data",
+    "emb_tag": "Qwen3-Embedding-8B",
+    "evidence_match": "normalized_exact_text"
+  },
+  "query_overlap": {
+    "n_train": 8000,
+    "n_test": 2000,
+    "exact_pair_id_overlap": 0,
+    "exact_doi_link_aspect_overlap": 0,
+    "exact_pair_text_overlap": 0,
+    "n_train_dois": 6842,
+    "n_test_dois": 1895,
+    "n_shared_dois": 415,
+    "frac_test_dois_in_train": 0.21899736147757257,
+    "frac_train_dois_in_test": 0.06065477930429699,
+    "n_test_queries_with_doi_in_train": 489,
+    "frac_test_queries_same_paper": 0.2445,
+    "n_train_queries_with_doi_in_test": 732,
+    "frac_train_queries_same_paper": 0.0915
+  },
+  "query_near_duplicate": {
+    "embedding_model": "Qwen3-Embedding-8B",
+    "train_emb_miss": 0,
+    "test_emb_miss": 0,
+    "sim_summary": {
+      "n": 2000,
+      "min": 0.579414963722229,
+      "p25": 0.7133291810750961,
+      "p50": 0.7454563975334167,
+      "p75": 0.7797920256853104,
+      "p90": 0.8166594505310059,
+      "p95": 0.8398440897464752,
+      "p99": 0.8918270921707153,
+      "max": 0.9737181663513184,
+      "mean": 0.7489186001121998
+    },
+    "thresholds": {
+      "frac_sim_ge_0.9": 0.007,
+      "count_sim_ge_0.9": 14,
+      "frac_sim_ge_0.95": 0.001,
+      "count_sim_ge_0.95": 2,
+      "frac_sim_ge_0.97": 0.0005,
+      "count_sim_ge_0.97": 1,
+      "frac_sim_ge_0.99": 0.0,
+      "count_sim_ge_0.99": 0,
+      "frac_sim_ge_0.995": 0.0,
+      "count_sim_ge_0.995": 0,
+      "n": 2000
+    },
+    "among_same_doi_only": {
+      "n": 155,
+      "min": 0.6329815983772278,
+      "p25": 0.7425262629985809,
+      "p50": 0.787869930267334,
+      "p75": 0.8312284052371979,
+      "p90": 0.8613682627677918,
+      "p95": 0.8959702253341674,
+      "p99": 0.9379191327095033,
+      "max": 0.9737181663513184,
+      "mean": 0.7892792532520909
+    },
+    "among_cross_doi_only": {
+      "n": 1845,
+      "min": 0.579414963722229,
+      "p25": 0.7107421159744263,
+      "p50": 0.7426237463951111,
+      "p75": 0.7754123210906982,
+      "p90": 0.8109407901763916,
+      "p95": 0.8312639594078064,
+      "p99": 0.88597510099411,
+      "max": 0.9523967504501343,
+      "mean": 0.7455278677345938
+    }
+  },
+  "evidence_literal_overlap": {
+    "method": "Normalized exact string match of evidence text (statement|original_context; lowercased, whitespace-collapsed). Test candidate evidences vs all train candidate evidences. No embedding; no source-pair_id proxy.",
+    "complexity": "O(n_train_unique + n_test_unique) hash-set intersection",
+    "n_train_evidence_items": 1000483,
+    "n_test_evidence_items": 400000,
+    "n_train_unique_texts": 759405,
+    "n_test_unique_texts": 347246,
+    "n_exact_overlap_unique_texts": 129688,
+    "frac_test_unique_in_train": 0.3734758643728078,
+    "frac_train_unique_in_test": 0.1707758047418703,
+    "n_test_items_with_text_in_train": 158980,
+    "frac_test_items_with_text_in_train": 0.39745,
+    "n_test_positive_items": 11448,
+    "n_test_positive_items_with_text_in_train": 2761,
+    "frac_test_positive_items_with_text_in_train": 0.24117749825296994,
+    "positive_n_train_unique": 45289,
+    "positive_n_test_unique": 11381,
+    "positive_n_overlap_unique": 171,
+    "positive_frac_test_in_train_positives": 0.015025041736227046,
+    "positive_n_test_unique_in_train_pool": 2733,
+    "positive_frac_test_unique_in_train_pool": 0.24013707055619013,
+    "train_dataset_coverage": {
+      "dataset_rows": 8000,
+      "exact": 2178,
+      "key3": 2735,
+      "missing": 3087
+    },
+    "test_dataset_coverage": {
+      "dataset_rows": 2000,
+      "exact": 738,
+      "key3": 1262,
+      "missing": 0
+    },
+    "train_gold_filled_queries": 3087,
+    "test_gold_filled_queries": 0
+  }
+}

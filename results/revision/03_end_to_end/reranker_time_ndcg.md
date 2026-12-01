@@ -1,8 +1,6 @@
-# Reranker time vs nDCG@20
+# Reranking time and effectiveness
 
-Figure: [`../../images/03_end_to_end_reranker_time_ndcg.pdf`](../../images/03_end_to_end_reranker_time_ndcg.pdf).
-
-Full table: `data/analysis/03_end_to_end_reranker_time_ndcg/reranker_time_ndcg.csv`.
+The timings below belong to the reranker comparison on fixed pools. For component timings measured in the full retrieval pipeline, see the [end-to-end latency table](stage1_latency.md).
 
 | Group | Model | Size | Time (s/query) | nDCG@20 |
 |---|---|---|---:|---:|
@@ -21,3 +19,7 @@ Full table: `data/analysis/03_end_to_end_reranker_time_ndcg/reranker_time_ndcg.c
 | ours | Mech-Ranker (Ours) 0.6B | 0.6B | 0.7523 | 71.85 |
 | ours | Mech-Ranker (Ours) 4B | 4B | 2.0123 | 77.63 |
 | ours | Mech-Ranker (Ours) 8B | 8B | 2.7059 | 78.67 |
+
+![Reranker runtime versus nDCG@20](../../images/03_end_to_end_reranker_time_ndcg.png)
+
+[Figure (PDF)](../../images/03_end_to_end_reranker_time_ndcg.pdf)

@@ -132,40 +132,48 @@ def write_ranking_csv(index: dict[tuple[str, str], dict], out_path: Path) -> Non
         w.writerows(rows_out)
 
 
-def fmt_metric_cell(src: dict, metric: str) -> str:
-    """point ± boot_std [ci95_low, ci95_high]."""
-    point = float(src[f"{metric}_point"])
-    std = float(src[f"{metric}_boot_std"])
-    lo = float(src[f"{metric}_ci95_low"])
-    hi = float(src[f"{metric}_ci95_high"])
-    return f"{point:.2f} ± {std:.2f} [{lo:.2f}, {hi:.2f}]"
-
-
 def write_ranking_md(index: dict[tuple[str, str], dict], out_path: Path) -> None:
-    """Full human-readable table: every metric with std and 95% CI."""
+    """Render the five manuscript metrics and intervals for the two primary metrics."""
     lines = [
-        "# Main results (Table 3)",
+        "# Ranking results on the hard test set",
         "",
-        r"Hard test, \(n{=}2000\). Each cell is **point ± bootstrap std [95% CI]** "
-        r"(%; \(B{=}1000\), seed 0).",
+        "All systems rank the same 200 candidates for each of 2,000 test queries. "
+        "The table reports query-averaged percentages. PFT and LFT denote pointwise "
+        "and listwise full fine-tuning.",
         "",
-        "Machine-readable twin: `ranking_metrics_with_ci.csv` "
-        "(also includes `boot_mean` columns).",
-        "",
-        "| Group | Model | Size | "
-        + " | ".join(METRIC_NAMES)
-        + " |",
-        "|---|---|---|" + "|".join(["---:" for _ in METRIC_NAMES]) + "|",
+        "| Model | Size | Recall@20 | MRR | MAP | R-Precision | nDCG@20 |",
+        "|:---|---:|---:|---:|---:|---:|---:|",
     ]
+    metrics = ["Recall@20", "MRR", "MAP", "R-Precision", "nDCG@20"]
+    intervals = []
     for spec in TABLE_ROWS:
         src = index[(spec["type"], spec["model"])]
-        cells = [fmt_metric_cell(src, metric) for metric in METRIC_NAMES]
-        lines.append(
-            f"| {spec['group']} | {spec['display']} | {spec['size']} | "
-            + " | ".join(cells)
-            + " |"
-        )
-    lines.append("")
+        name = "Mech-Ranker" if spec["group"] == "ours" else spec["display"]
+        prefix = f"| {name} | {spec['size']} | "
+        estimates = [f"{float(src[f'{metric}_point']):.2f}" for metric in metrics]
+        lines.append(prefix + " | ".join(estimates) + " |")
+        bounds = [
+            f"[{float(src[f'{metric}_ci95_low']):.2f}, {float(src[f'{metric}_ci95_high']):.2f}]"
+            for metric in ("R-Precision", "nDCG@20")
+        ]
+        intervals.append(prefix + " | ".join(bounds) + " |")
+
+    lines += [
+        "",
+        "Intervals use the 2.5th and 97.5th percentiles of 1,000 query-level bootstrap samples (seed 0). "
+        "[All metrics, bootstrap standard deviations and intervals (CSV)](ranking_metrics_with_ci.csv) "
+        "· [Paired differences between training stages (CSV)](paired_differences_with_ci.csv)",
+        "",
+        "<details>",
+        "<summary>95% confidence intervals for R-Precision and nDCG@20</summary>",
+        "",
+        "| Model | Size | R-Precision | nDCG@20 |",
+        "|:---|---:|---:|---:|",
+        *intervals,
+        "",
+        "</details>",
+        "",
+    ]
     out_path.write_text("\n".join(lines), encoding="utf-8")
 
 

@@ -1,10 +1,6 @@
-# Mech-Ranker ablation (hardneg + samelink)
+# Effect of Stage 2 negative sampling
 
-Hard test. Cells are **point ± bootstrap std [95% CI]** (%; \(B{=}1000\)).
-
-Figure: [`../../images/02_reranking_ablation_bars.pdf`](../../images/02_reranking_ablation_bars.pdf).
-
-Full table: `data/analysis/02_reranking_ablation/ablation_metrics_with_ci.csv`.
+Each configuration continues training the size-matched Stage 1 adapter under the same listwise objective. Mech-Ranker targets equal numbers of same-link hard negatives and random negatives drawn from the remainder. *w/o Random* uses only same-link hard negatives. *w/o Link-aware* samples all negatives at random. *w/o Hard* samples same-link negatives without a score threshold. Cells report percentages ± bootstrap standard deviation [95% interval] on the full hard pool (1,000 query resamples).
 
 | Size | Method | R-Precision | nDCG@20 |
 |---|---|---:|---:|
@@ -20,3 +16,7 @@ Full table: `data/analysis/02_reranking_ablation/ablation_metrics_with_ci.csv`.
 | 8B | w/o Random | 63.02 ± 0.42 [62.24, 63.84] | 78.48 ± 0.34 [77.84, 79.13] |
 | 8B | w/o Link-aware | 62.76 ± 0.41 [62.02, 63.61] | 78.26 ± 0.34 [77.63, 78.91] |
 | 8B | w/o Hard | 63.15 ± 0.42 [62.33, 64.02] | 78.50 ± 0.34 [77.86, 79.12] |
+
+![R-Precision and nDCG@20 across four negative sampling strategies](../../images/02_reranking_ablation_bars.png)
+
+[Figure (PDF)](../../images/02_reranking_ablation_bars.pdf)

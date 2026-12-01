@@ -1,14 +1,8 @@
-# Revision listwise leakage (paper-level vs query-level)
+# Overlap after splitting by paper
 
-Figure: [`../../images/01_benchmark_leakage_revision_listwise_query_nn_density.pdf`](../../images/01_benchmark_leakage_revision_listwise_query_nn_density.pdf).
+DOI overlap is calculated on the source papers of the 8,000 training and 2,000 test queries. Exact evidence overlap is a separate audit of normalized candidate text before training-negative sampling. Across the two candidate pools, 173,229 distinct evidence texts recur. Matching text alone does not identify the DOI or target relation. [Original split](leakage_summary.md)
 
-Full tables: `data/analysis/01_benchmark_leakage_revision_listwise/`.
-
-- Train selected: `data/pipeline_output/retrieval/step7_relabel_dataset/revision/train.jsonl` (n=8000)
-- Test selected: `data/pipeline_output/retrieval/step7_relabel_dataset/revision/test.jsonl` (n=2000)
-- Pair embeddings: `Qwen3-Embedding-8B`
-
-## Query exact / paper overlap
+## Query records and source papers
 
 | metric | value |
 | --- | ---: |
@@ -27,7 +21,7 @@ Full tables: `data/analysis/01_benchmark_leakage_revision_listwise/`.
 | n_train_queries_with_doi_in_test | 0 |
 | frac_train_queries_same_paper | 0.0000 |
 
-## Query near-duplicate (cosine NN to train)
+## Nearest training query by cosine similarity
 
 | metric | value |
 | --- | ---: |
@@ -50,11 +44,10 @@ Full tables: `data/analysis/01_benchmark_leakage_revision_listwise/`.
 | ≥ 0.99 | 0 | 0.00% |
 | ≥ 0.995 | 0 | 0.00% |
 
-## Evidence literal overlap (normalized exact text)
+## Exact evidence-text overlap
 
-Normalized exact string match of evidence text (statement|original_context; lowercased, whitespace-collapsed). Test candidate evidences vs all train candidate evidences. No embedding; no source-pair_id proxy.
+Evidence statements or original contexts are lowercased and whitespace is normalized before matching across the training and test candidate pools.
 
-Complexity: `O(n_train_unique + n_test_unique) hash-set intersection`
 
 | metric | value |
 | --- | ---: |
@@ -79,11 +72,4 @@ Complexity: `O(n_train_unique + n_test_unique) hash-set intersection`
 | train_gold_filled_queries | 0 |
 | test_gold_filled_queries | 0 |
 
-## Output files
-
-- `test_query_nn_to_train.csv`
-- `test_evidence_literal_match_to_train.csv`
-- `test_evidence_nn_to_train.csv` (alias: exact_text_in_train flag)
-- `same_paper_test_queries.csv`
-- `summary.json` / `summary.md`
-
+[Nearest-neighbor similarity distribution (PDF)](../../images/01_benchmark_leakage_revision_listwise_query_nn_density.pdf)

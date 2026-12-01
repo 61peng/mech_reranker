@@ -1,10 +1,6 @@
-# End-to-end metrics vs candidate pool size
+# Effect of the candidate budget
 
-Figure: [`../../images/03_end_to_end_candidate_pool_size.pdf`](../../images/03_end_to_end_candidate_pool_size.pdf).
-
-Pool = first C evidences in stage-1 retrieval order; re-rank by Mech-Ranker score; denominator = full gold union. Shade = bootstrap std of macro mean.
-
-Full table: `data/analysis/03_end_to_end_candidate_pool_size/candidate_pool_size_curve.csv`.
+At each budget, the reranker scores the first evidence items in RER retrieval order. Both metrics count all annotated positives for the query, including those missed at that budget. Values are query means ± bootstrap standard deviations (%).
 
 ## nDCG@20 (%)
 
@@ -36,3 +32,6 @@ Full table: `data/analysis/03_end_to_end_candidate_pool_size/candidate_pool_size
 | 180 | 56.23±0.42 | 61.63±0.40 | 62.40±0.40 |
 | 200 | 56.60±0.42 | 62.12±0.40 | 62.88±0.41 |
 
+![End-to-end performance by candidate budget and reranker size](../../images/03_end_to_end_candidate_pool_size.png)
+
+[Figure (PDF)](../../images/03_end_to_end_candidate_pool_size.pdf)

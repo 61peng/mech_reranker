@@ -1,6 +1,6 @@
-# Stage-1 + rerank latency (ms/q), candidate pool = 200
+# Full-pipeline latency
 
-Full table: `data/analysis/03_end_to_end_stage1_latency/latency_table.csv`.
+Mean milliseconds per query with up to 200 evidence candidates. Total latency sums candidate construction, retrieval, evidence aggregation and reranking.
 
 | Retrieval | Reranker | Cand. construct | Retrieval | Evidence agg. | Reranking | Total |
 |---|---|---:|---:|---:|---:|---:|

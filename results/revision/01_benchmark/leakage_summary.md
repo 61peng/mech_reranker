@@ -1,14 +1,8 @@
-# Train/Test leakage analysis
+# Overlap in the original query-level split
 
-Figures: [`../../images/01_benchmark_leakage_nn_similarity_density.pdf`](../../images/01_benchmark_leakage_nn_similarity_density.pdf), [`../../images/01_benchmark_reviewer3_similarity_scatter.pdf`](../../images/01_benchmark_reviewer3_similarity_scatter.pdf).
+Of the 1,895 test papers, 415 also contributed training queries under the original split. Affected test queries numbered 489. For the benchmark used in the revised manuscript, see the [paper-level split](leakage_revision_listwise_summary.md).
 
-Full tables: `data/analysis/01_benchmark_leakage/`.
-
-- Train selected: `data/pipeline_output/retrieval/step4_selected_query/draft/selected_train_queries_v2.jsonl` (n=8000)
-- Test selected: `data/pipeline_output/retrieval/step4_selected_query/draft/selected_test_queries.jsonl` (n=2000)
-- Pair embeddings: `Qwen3-Embedding-8B`
-
-## Query exact / paper overlap
+## Query records and source papers
 
 | metric | value |
 | --- | ---: |
@@ -27,7 +21,7 @@ Full tables: `data/analysis/01_benchmark_leakage/`.
 | n_train_queries_with_doi_in_test | 732 |
 | frac_train_queries_same_paper | 0.0915 |
 
-## Query near-duplicate (cosine NN to train)
+## Nearest training query by cosine similarity
 
 | metric | value |
 | --- | ---: |
@@ -50,11 +44,10 @@ Full tables: `data/analysis/01_benchmark_leakage/`.
 | ≥ 0.99 | 0 | 0.00% |
 | ≥ 0.995 | 0 | 0.00% |
 
-## Evidence literal overlap (normalized exact text)
+## Exact evidence-text overlap
 
-Normalized exact string match of evidence text (statement|original_context; lowercased, whitespace-collapsed). Test candidate evidences vs all train candidate evidences. No embedding; no source-pair_id proxy.
+Evidence statements or original contexts are lowercased and whitespace is normalized before matching across the training and test candidate pools.
 
-Complexity: `O(n_train_unique + n_test_unique) hash-set intersection`
 
 | metric | value |
 | --- | ---: |
@@ -79,10 +72,4 @@ Complexity: `O(n_train_unique + n_test_unique) hash-set intersection`
 | train_gold_filled_queries | 3087 |
 | test_gold_filled_queries | 0 |
 
-## Reproduce
-
-```bash
-python -u pipeline/eval/analyze/analyze_01_benchmark_leakage.py
-python -u pipeline/eval/plot/plot_01_benchmark_leakage_nn_similarity_density.py
-python -u pipeline/eval/plot/plot_01_benchmark_reviewer3_similarity_scatter.py
-```
+[Nearest-neighbor similarity distribution (PDF)](../../images/01_benchmark_leakage_nn_similarity_density.pdf)

@@ -1,8 +1,6 @@
-# Subfield performance (material type)
+# Ranking across material subfields
 
-Figure: [`../../images/04_generalization_subfield_performance.pdf`](../../images/04_generalization_subfield_performance.pdf).
-
-Full metrics: `data/analysis/04_generalization_subfield_performance/subfield_performance.json`.
+All rows evaluate the same trained models on different subsets of the standard test split. Subfield labels can overlap. For models trained with an entire subfield withheld, see the [holdout experiments](ood_leave_one_out.md).
 
 | Subfield | n queries | 0.6B nDCG@20 | 4B nDCG@20 | 8B nDCG@20 |
 |---|---:|---:|---:|---:|
@@ -14,3 +12,6 @@ Full metrics: `data/analysis/04_generalization_subfield_performance/subfield_per
 | Metals and Alloys | 788 | 71.43 | 76.76 | 77.90 |
 | Biomaterial | 331 | 72.18 | 78.42 | 79.74 |
 
+![nDCG@20 by material subfield on the standard split](../../images/04_generalization_subfield_performance.png)
+
+[Figure (PDF)](../../images/04_generalization_subfield_performance.pdf)

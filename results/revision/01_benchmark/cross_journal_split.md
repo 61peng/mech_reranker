@@ -1,9 +1,7 @@
-# Cross-journal / paper-level split (reviewer Q1)
+# Journal split using the original labels
 
-Leakage-related control: compare **query-level** vs **journal-level** nDCG@20
-in-domain / out-of-domain on the **original draft** methods and **original**
-test set (no relabel). Separate from leave-one-out OOD generalization (section 04).
+This earlier control compares query-level and journal-level splitting on the original benchmark. The revised six-holdout study is reported [separately](../04_generalization/ood_leave_one_out.md).
 
-Figure: [`../../images/01_benchmark_cross_journal_journal_split_ndcg.pdf`](../../images/01_benchmark_cross_journal_journal_split_ndcg.pdf).
+![In-distribution and held-out journal scores on the original benchmark](../../images/01_benchmark_cross_journal_journal_split_ndcg.png)
 
-Per-run tables: `data/analysis/01_benchmark_cross_journal/*/summary.md`.
+[Figure (PDF)](../../images/01_benchmark_cross_journal_journal_split_ndcg.pdf)

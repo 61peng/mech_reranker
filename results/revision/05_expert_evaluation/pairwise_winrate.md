@@ -1,13 +1,13 @@
-# Blind pairwise preference (Mech vs baselines)
+# Blinded pairwise preferences
 
-Figure: [`../../images/05_expert_evaluation_pairwise_winrate_bars.pdf`](../../images/05_expert_evaluation_pairwise_winrate_bars.pdf)  
-(composite with absolute: [`../../images/05_expert_evaluation_absolute_and_pairwise.pdf`](../../images/05_expert_evaluation_absolute_and_pairwise.pdf)).
+Eight domain experts assessed 200 queries across four materials subfields. Each expert assessed 30 queries, including 10 shared with the other expert in the same subfield. Each comparison therefore has 240 judgments. Experts saw anonymized top-20 lists for the same query, with randomized A/B positions. Percentages below use all judgments, including ties.
 
-Top-20 lists; preferences pooled across two domain experts.  
-Raw JSON: `valid_check/results_pairwise/`. Full dump: `valid_check/summary_all/summary.json` → `pairwise`.
+| Baseline | Mech-Ranker preferred | Tie | Baseline preferred | Mech-Ranker share among decisive judgments |
+|:---|---:|---:|---:|---:|
+| Qwen3-Reranker + LFT | 142 (59.17%) | 22 (9.17%) | 76 (31.67%) | 65.14% |
+| Contextual AI Reranker | 184 (76.67%) | 11 (4.58%) | 45 (18.75%) | 80.35% |
+| BM25 | 227 (94.58%) | 0 (0.00%) | 13 (5.42%) | 94.58% |
 
-| Baseline | n | Mech wins | Baseline wins | Ties | Mech win rate | Win rate excl. tie |
-|---|---:|---:|---:|---:|---:|---:|
-| BM25 | 240 | 227 | 13 | 0 | 0.9458 | 0.9458 |
-| Contextual | 240 | 184 | 45 | 11 | 0.7667 | 0.8035 |
-| Qwen3+LFT | 240 | 142 | 76 | 22 | 0.5917 | 0.6514 |
+![List ratings by subfield and blinded pairwise preferences](../../images/05_expert_evaluation_absolute_and_pairwise.png)
+
+[Figure (PDF)](../../images/05_expert_evaluation_absolute_and_pairwise.pdf)

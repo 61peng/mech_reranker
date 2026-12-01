@@ -1,43 +1,15 @@
-# Revision results package
+# MatMech-EvR experimental results
 
-Entry point for reviewers. Each numbered folder answers one paper claim with **result files only** (CSV / MD). Figures are under [`../images/`](../images/).
+[Main ranking table](06_main_results/ranking_metrics_with_ci.md) · [All metrics and 95% intervals (CSV)](06_main_results/ranking_metrics_with_ci.csv) · [Paired stage differences (CSV)](06_main_results/paired_differences_with_ci.csv) · [Index by review comment](review_index.md)
 
-## Start here
+| Experiment | Result | Supporting material |
+|:---|:---|:---|
+| Benchmark construction | The 8,000 training and 2,000 test queries share no source DOI. Seven test queries have a training neighbor at cosine similarity ≥0.90. | [Paper and text overlap](01_benchmark/leakage_revision_listwise_summary.md) · [Label audit](01_benchmark/label_validation.md) · [Dataset statistics](01_benchmark/dataset_stats_combined_summary.md) |
+| Retrieval difficulty | Across seven pretrained rerankers, mean nDCG@20 is 94.45 on easy candidates and 63.59 on hard candidates. | [All seven rerankers](01_benchmark/easy_hard_rerank.md) |
+| Reranker training | At 8B, continued listwise training improves nDCG@20 by 0.51 points on the full hard pool (paired 95% CI 0.26–0.76). | [Training stages and joint training](02_reranking/training_comparisons.md) · [Sampling ablations](02_reranking/ablation_metrics_with_ci.md) |
+| Same-type controls | On positive–negative pairs sharing the query’s PSPP type, the 8B model ranks the supporting item first in 93.18% of comparisons averaged across queries. The retrieval-score baseline achieves 85.51%. | [Pairwise accuracy](02_reranking/semantic_misrank_correction.md) · [Controlled candidate pools](02_reranking/training_comparisons.md#same-type-candidate-pools) |
+| Full-corpus retrieval | With the same dense encoder and 200 candidates, relation-based retrieval achieves 98.86% recall and direct evidence retrieval achieves 56.88%. End-to-end 8B nDCG@20 is 78.28 and 46.61, respectively. | [Recall](03_end_to_end/stage1_recall.md) · [Rankings](03_end_to_end/end_to_end_summary.md) · [Latency](03_end_to_end/stage1_latency.md) · [Target exclusion](03_end_to_end/exclude_self.md) |
+| Generalization | Excluding nanomaterials removes 50.5% of training queries. Held-out and in-distribution nDCG@20 remain within 0.4 points at each size. | [Six holdouts](04_generalization/ood_leave_one_out.md) · [Seven subfields on the standard split](04_generalization/subfield_performance.md) |
+| Expert assessment | Against Qwen3-Reranker + LFT, experts preferred Mech-Ranker in 142 judgments, preferred the baseline in 76, and recorded 22 ties. Mean item-level mechanism support on double-rated queries was 1.02 and 0.98, respectively. | [Preferences](05_expert_evaluation/pairwise_winrate.md) · [Item ratings and agreement](05_expert_evaluation/item_gold_validation.md) · [Rank windows](05_expert_evaluation/pos_mech_by_rank_window.md) |
 
-- Main ranking table: [`06_main_results/ranking_metrics_with_ci.md`](06_main_results/ranking_metrics_with_ci.md)
-- Same numbers (machine-readable, full CI columns): [`06_main_results/ranking_metrics_with_ci.csv`](06_main_results/ranking_metrics_with_ci.csv)
-- Paired Δ CI (stage1 → hardneg): [`06_main_results/paired_differences_with_ci.csv`](06_main_results/paired_differences_with_ci.csv)
-
-Section index: [`review_index.md`](review_index.md)
-
-## Section contract
-
-| Directory | Claim | Allowed contents |
-|---|---|---|
-| `01_benchmark/` | Dataset / leakage / stats | `leakage_summary.md` / `.json`, `leakage_revision_listwise_summary.md`, `cross_journal_split.md`, `easy_hard_rerank.md` (+ figs under `results/images/01_benchmark_*`) |
-| `02_reranking/` | Ablations / mechanism controls | `ablation_metrics_with_ci.md`, `pspp_shortcut_summary.md`, `pspp_shortcut_controls.tex`, `same_pspp_bootstrap_metrics.csv`, `pspp_same_type_controls.tex`, `semantic_misrank_correction.md` (+ figs `02_reranking_ablation_bars`, `02_reranking_semantic_misrank_pairwise_accuracy_bars`) |
-| `03_end_to_end/` | End-to-end retrieval | `candidate_pool_size_curve.md`, `reranker_time_ndcg.md`, `stage1_recall.md`, `end_to_end_summary.md`, `stage1_latency.md`, `exclude_self.md` (+ figs `03_end_to_end_candidate_pool_size`, `03_end_to_end_reranker_time_ndcg`) |
-| `04_generalization/` | OOD / domain / temporal | `subfield_performance.md`, `ood_leave_one_out.md` (+ figs `04_generalization_subfield_performance`, `04_generalization_ood_leave_one_out_id_ood_ndcg20`) |
-| `05_expert_evaluation/` | Human evaluation | `absolute_scores.md`, `pairwise_winrate.md`, `item_gold_validation.md`, `pos_mech_by_rank_window.md` (+ figs `05_expert_evaluation_*`; raw JSON under `valid_check/`) |
-| `06_main_results/` | Overall Table-3 ranking | `ranking_metrics_with_ci.{csv,md}`, `paired_differences_with_ci.csv` |
-
-### Per-section rules
-
-- Put **results**, not docs about process.
-- If a path to raw predictions is needed, put it as a column in the CSV or one short line in the MD table note—not a separate manifest file.
-- Do not copy `data/pipeline_output/rerank/revision/**/*.jsonl` into these folders.
-- Do not store plot scripts here; keep them under `pipeline/` or `images/*/plot_*.py` until migrated.
-
-## Upstream (how numbers are made)
-
-| Kind | Location |
-|---|---|
-| Predictions | `data/pipeline_output/rerank/revision/{baseline,ablation,ours}/` |
-| Per-system bootstrap | `pipeline/eval/eval/eval_rerank_bootstrap.py` → `data/analysis/rerank_eval/` |
-| Paired Δ bootstrap | `pipeline/eval/eval/eval_06_main_results_paired_bootstrap.py` → `data/analysis/06_main_results_paired_bootstrap/` |
-| Export into `06_main_results/` | `pipeline/eval/eval/export_06_main_results_tables.py` |
-| Analyze / plot / eval scripts | `pipeline/eval/{analyze,plot,eval}/` |
-
-```bash
-python -u pipeline/eval/eval/export_06_main_results_tables.py
-```
+**Interpreting the scores.** Fixed-pool reranking evaluates the order of available candidates. Full-corpus evaluation also counts annotated positives missed at retrieval. Target exclusion uses only positives still reachable after removing the target relation. The paired bootstrap CSV compares Stage 2 with Stage 1 for R-Precision and nDCG@20 on the full pool and on same-link negatives with all positives retained.

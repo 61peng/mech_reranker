@@ -1,14 +1,6 @@
-# Train / Test dataset statistics (revision step7)
+# MatMech-EvR benchmark composition
 
-Sources:
-- Train: `data/pipeline_output/retrieval/step7_relabel_dataset/revision/train.jsonl` (8000)
-- Test: `data/pipeline_output/retrieval/step7_relabel_dataset/revision/test.jsonl` (2000)
-- Categories: `data/pipeline_output/retrieval/revision/categories/{train,test}_category.json`
-- Tokenizer: Qwen3-Reranker-8B
-
-> Current tables live in `data/analysis/01_benchmark_dataset_stats/` (**step7**).
-> “Evidence items per relation” = candidate pool size (top-200). Reviewer “positives per relation” → **Positive evidence items**.
-> Train meta coverage (journal/year/type): `data/analysis/01_benchmark_dataset_stats/train_meta_coverage/`.
+The split contains 8,000 training queries and 2,000 test queries. Candidate counts refer to query–evidence entries before training negatives are sampled. The same evidence text can occur for several queries. Token counts use the Qwen3-Reranker-8B tokenizer. [Token and positive-count histograms](evidence_length_table.md)
 
 ## Scale
 
@@ -24,14 +16,14 @@ Sources:
 | train | 59.4 | 52 | 99 | 119 | 1812 |
 | test | 59.5 | 53 | 99 | 119 | 697 |
 
-## Positive evidences per causal relation
+## Positive evidence items per causal relation
 
 | split | mean | p50 | p90 | p95 | max |
 |---|---:|---:|---:|---:|---:|
 | train | 16.55 | 14 | 33 | 42 | 116 |
 | test | 16.94 | 14 | 34 | 43 | 115 |
 
-## Candidate evidences per relation (pool)
+## Candidate evidence items per relation (pool)
 
 | split | mean | min | max |
 |---|---:|---:|---:|
@@ -55,24 +47,26 @@ Sources:
 
 | name | train n | train % | test n | test % |
 |---|---:|---:|---:|---:|
-| Acta_Materialia | 907 | 11.34 | 208 | 10.40 |
-| Advanced_Materials | 711 | 8.89 | 175 | 8.75 |
+| Acta Materialia | 907 | 11.34 | 208 | 10.40 |
+| Advanced Materials | 711 | 8.89 | 175 | 8.75 |
 | Biomaterials | 635 | 7.94 | 161 | 8.05 |
-| Advanced_Functional_Materials | 567 | 7.09 | 135 | 6.75 |
-| Materials_Characterization | 477 | 5.96 | 137 | 6.85 |
-| Nano_Letters | 494 | 6.17 | 120 | 6.00 |
-| Progress_in_Organic_Coatings | 473 | 5.91 | 118 | 5.90 |
-| Advanced_Energy_Materials | 469 | 5.86 | 121 | 6.05 |
-| Journal_of_Materials_Science_&_Technology | 444 | 5.55 | 117 | 5.85 |
-| Rare_Metals | 418 | 5.22 | 108 | 5.40 |
-| Nature_Materials | 405 | 5.06 | 100 | 5.00 |
-| Advanced_Composites_and_Hybrid_Materials | 400 | 5.00 | 100 | 5.00 |
-| Bioactive_Materials | 400 | 5.00 | 100 | 5.00 |
-| Journal_of_Magnesium_and_Alloys | 400 | 5.00 | 100 | 5.00 |
-| Journal_of_Advanced_Ceramics | 400 | 5.00 | 100 | 5.00 |
-| Progress_in_Materials_Science | 400 | 5.00 | 100 | 5.00 |
+| Advanced Functional Materials | 567 | 7.09 | 135 | 6.75 |
+| Materials Characterization | 477 | 5.96 | 137 | 6.85 |
+| Nano Letters | 494 | 6.17 | 120 | 6.00 |
+| Progress in Organic Coatings | 473 | 5.91 | 118 | 5.90 |
+| Advanced Energy Materials | 469 | 5.86 | 121 | 6.05 |
+| Journal of Materials Science & Technology | 444 | 5.55 | 117 | 5.85 |
+| Rare Metals | 418 | 5.22 | 108 | 5.40 |
+| Nature Materials | 405 | 5.06 | 100 | 5.00 |
+| Advanced Composites and Hybrid Materials | 400 | 5.00 | 100 | 5.00 |
+| Bioactive Materials | 400 | 5.00 | 100 | 5.00 |
+| Journal of Magnesium and Alloys | 400 | 5.00 | 100 | 5.00 |
+| Journal of Advanced Ceramics | 400 | 5.00 | 100 | 5.00 |
+| Progress in Materials Science | 400 | 5.00 | 100 | 5.00 |
 
-## Material subdomain (multi-label)
+## Material subdomains
+
+A query can carry several labels. Percentages in this table use the total number of subfield assignments in each split.
 
 | name | train n | train % | test n | test % |
 |---|---:|---:|---:|---:|
@@ -85,4 +79,6 @@ Sources:
 | Biomaterial | 1465 | 6.94 | 331 | 6.53 |
 | Paper and Wood-based Materials | 127 | 0.60 | 23 | 0.45 |
 
-Full detail: `data/analysis/01_benchmark_dataset_stats/`
+![Distribution of queries by PSPP link, journal and material subfield](../../images/01_benchmark_dataset_stats_train_test.png)
+
+[Figure (PDF)](../../images/01_benchmark_dataset_stats_train_test.pdf)

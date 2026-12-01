@@ -1,8 +1,6 @@
-# Easy vs hard rerank (baseline models on both splits)
+# Retrieval difficulty on easy and hard negatives
 
-Figure: [`../../images/01_benchmark_easy_hard_rerank.pdf`](../../images/01_benchmark_easy_hard_rerank.pdf).
-
-Full table: `data/analysis/01_benchmark_easy_hard_rerank/easy_hard_rerank.csv`.
+Seven pretrained rerankers are evaluated without task-specific adaptation. Scores are percentages. The easy setting uses randomly sampled negatives. The hard setting uses expert-reviewed negatives retrieved through similar causal relations.
 
 | Model | Easy R-Prec | Hard R-Prec | Easy nDCG@20 | Hard nDCG@20 |
 |---|---:|---:|---:|---:|
@@ -14,4 +12,8 @@ Full table: `data/analysis/01_benchmark_easy_hard_rerank/easy_hard_rerank.csv`.
 | Qwen3-Reranker-4B | 92.53 | 52.33 | 97.87 | 67.48 |
 | Qwen3-Reranker-8B | 92.57 | 52.42 | 97.98 | 67.24 |
 
-Mean across plotted models — R-Precision: easy 86.39, hard 48.87; nDCG@20: easy 94.45, hard 63.59.
+Mean R-Precision is 86.39 on the easy setting and 48.87 on the hard setting. Mean nDCG@20 is 94.45 and 63.59, respectively.
+
+![R-Precision and nDCG@20 on both test settings](../../images/01_benchmark_easy_hard_rerank.png)
+
+[Figure (PDF)](../../images/01_benchmark_easy_hard_rerank.pdf)

@@ -1,7 +1,7 @@
 # Evidence length (tokens)
 
 Qwen3-Reranker-8B tokenizer, `add_special_tokens=False`.
-Reported as a table (coarse power-of-two bins are too coarse for a density panel).
+Length is measured for each query–evidence entry in the candidate pool.
 
 | Split | n | mean | p25 | p50 | p75 | p90 | p95 | p99 | min | max |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -20,9 +20,9 @@ Reported as a table (coarse power-of-two bins are too coarse for a density panel
 | [512, 1024) | 25 | 0.00 | 7 | 0.00 |
 | [1024, +inf) | 1 | 0.00 | 0 | 0.00 |
 
-# Positives per relation
+## Positive items per causal relation
 
-Number of positive evidences per causal relation (query) in revision step7.
+Counts refer to benchmark positives within each query’s fixed candidate pool.
 
 | Split | n | mean | p25 | p50 | p75 | p90 | p95 | p99 | min | max |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|

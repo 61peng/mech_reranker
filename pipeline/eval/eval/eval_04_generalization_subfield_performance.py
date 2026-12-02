@@ -131,21 +131,21 @@ def calculate_metrics_for_pair_ids(jsonl_file_path, target_pair_ids):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="按材料类型评估因果关系检索指标")
+    parser = argparse.ArgumentParser(description="Evaluate causal retrieval metrics by material type")
     parser.add_argument(
         "--category_json",
         type=str,
         default="data/pipeline_output/retrieval/revision/categories/test_category.json",
-        help="包含 type_to_pair_ids 的 JSON 文件路径"
+        help="Path to JSON file containing type_to_pair_ids"
     )
-    # 修改1：支持传入多个模型名称
+    # Change 1: support multiple model names
     parser.add_argument(
         "--models",
         nargs="+",
         default=["0.6B", "4B", "8B"],
-        help="模型名称列表"
+        help="List of model names"
     )
-    # 修改2：支持传入多个检索结果文件
+    # Change 2: support multiple retrieval result files
     parser.add_argument(
         "--retrieval_jsonls",
         nargs="+",
@@ -154,17 +154,17 @@ def main():
             "data/pipeline_output/rerank/revision/ours/test_Qwen3-Reranker-4B_listwise_lora_hardneg_samelink_224.jsonl",
             "data/pipeline_output/rerank/revision/ours/test_Qwen3-Reranker-8B_listwise_lora_hardneg_samelink_224.jsonl",
         ],
-        help="对应的检索结果 JSONL 文件路径列表"
+        help="Corresponding retrieval-result JSONL file paths"
     )
     parser.add_argument(
         "--output_json",
         type=str,
         default="data/analysis/04_generalization_subfield_performance/subfield_performance.json",
-        help="输出结果 JSON 路径"
+        help="Output JSON path"
     )
     args = parser.parse_args()
 
-    assert len(args.models) == len(args.retrieval_jsonls), "模型名称数量与文件数量必须一致！"
+    assert len(args.models) == len(args.retrieval_jsonls), "Number of model names must match number of files!"
 
     type_to_pair_ids = load_type_to_pair_ids(args.category_json)
 
@@ -175,10 +175,10 @@ def main():
             "retrieval_jsonls": args.retrieval_jsonls,
             "target_types": TARGET_TYPES
         },
-        "results": {} # 结构: {"0.6B": {"Polymer": {...}}, "4B": {...}}
+        "results": {}  # structure: {"0.6B": {"Polymer": {...}}, "4B": {...}}
     }
 
-    # 修改3：遍历多个模型的文件进行评估
+    # Change 3: evaluate across multiple model files
     for model_name, jsonl_file in zip(args.models, args.retrieval_jsonls):
         print("\n" + "=" * 80)
         print(f"Evaluating Model [{model_name}] -> {jsonl_file}")
@@ -214,7 +214,7 @@ def main():
                 if metric_name in metrics:
                     print(f"{metric_name:<15} | {metrics[metric_name] * 100:.2f}")
 
-    # 保存最终包含所有模型指标的 JSON
+    # Save the final JSON with metrics for all models
     output_path = Path(args.output_json)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w", encoding="utf-8") as f:

@@ -234,7 +234,7 @@ def load_model_and_tokenizer(checkpoint_dir: str, device: torch.device):
         "max_length": max_length,
     }, ensure_ascii=False, indent=2))
 
-    # tokenizer 优先从 checkpoint 目录读
+    # Prefer loading the tokenizer from the checkpoint directory
     try:
         tokenizer = AutoTokenizer.from_pretrained(checkpoint_dir)
         print(f"[Info] Tokenizer loaded from checkpoint dir: {checkpoint_dir}")
@@ -322,7 +322,7 @@ def infer_one_sample(
         max_length=max_length,
     )  # [N, dim]
 
-    scores = torch.matmul(doc_embs, query_emb.unsqueeze(-1)).squeeze(-1)  # cosine, 因为都已 normalize
+    scores = torch.matmul(doc_embs, query_emb.unsqueeze(-1)).squeeze(-1)  # cosine, since both are already normalized
 
     for idx in range(len(evidences)):
         ev = evidence_raws[idx]
@@ -333,7 +333,7 @@ def infer_one_sample(
             "text": evidence_texts[idx],
         }
 
-        # 保留一些原字段，便于排查
+        # Keep some original fields for debugging
         if isinstance(ev, dict):
             for extra_key in ["statement", "type", "source", "section", "paragraph", "cluster_id"]:
                 if extra_key in ev:
@@ -343,7 +343,7 @@ def infer_one_sample(
 
     results = sorted(results, key=lambda x: x["score"], reverse=True)
 
-    # 给 rank，便于查看
+    # Assign ranks for easier inspection
     for rank, row in enumerate(results, start=1):
         row["rank"] = rank
 
@@ -357,16 +357,16 @@ def infer_one_sample(
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model_dir", type=str, required=True,
-                        help="可以传 .../best 或训练输出根目录")
+                        help="Path to .../best or the training output root directory")
     parser.add_argument("--input_jsonl", type=str, required=True,
-                        help="原始测试集 jsonl")
+                        help="Original test-set jsonl")
     parser.add_argument("--output_jsonl", type=str, required=True,
-                        help="输出排序结果 jsonl")
+                        help="Output ranked results jsonl")
     parser.add_argument("--batch_size", type=int, default=32)
     parser.add_argument("--max_length", type=int, default=None,
-                        help="如果不传，则读取 train_args.json")
+                        help="If omitted, read from train_args.json")
     parser.add_argument("--device", type=str, default=None,
-                        help="如 cuda / cuda:0 / cpu，不传则自动判断")
+                        help="e.g. cuda / cuda:0 / cpu; auto-detect if omitted")
     args = parser.parse_args()
 
     checkpoint_dir = resolve_checkpoint_dir(args.model_dir)

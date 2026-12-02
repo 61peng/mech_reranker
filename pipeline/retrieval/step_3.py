@@ -24,8 +24,8 @@ def load_jsonl(jsonl_path: str) -> List[Dict[str, Any]]:
 
 def build_faiss_index(embeddings: np.ndarray, use_gpu: bool = False) -> faiss.Index:
     """
-    embeddings 必须已经做过 L2 normalize
-    IndexFlatIP 对归一化向量等价于 cosine similarity
+    embeddings must already be L2-normalized.
+    IndexFlatIP on normalized vectors is equivalent to cosine similarity.
     """
     embeddings = embeddings.astype("float32")
     dim = embeddings.shape[1]
@@ -66,15 +66,15 @@ def load_journal_data(
 
 
 def main():
-    # ===== 1. 配置 =====
+    # ===== 1. Config =====
     base_data_dir = "data/pipeline_output/retrieval/step1_pair_data"
     model_name = "model/Qwen3-Embedding-8B"
     model_tag = sanitize_model_name(model_name)
     top_k = 100
     use_gpu_faiss = False
-    batch_size = 1000  # 批量检索大小
+    batch_size = 1000  # batch retrieval size
 
-    # ===== 2. 遍历加载所有期刊的 metadata 和 embedding =====
+    # ===== 2. Load metadata and embeddings for all journals =====
     global_metadata: List[Dict[str, Any]] = []
     global_embeddings_list: List[np.ndarray] = []
     global_journal_dirs: List[str] = []
@@ -107,19 +107,19 @@ def main():
         print("No data loaded. Please check your directories.")
         return
 
-    # 拼接全局向量
+    # Concatenate into a global embedding matrix
     global_embeddings = np.vstack(global_embeddings_list).astype("float32")
     total_pairs = len(global_metadata)
 
     print(f"\nTotal pairs loaded globally: {total_pairs}", flush=True)
     print(f"Global embeddings shape: {global_embeddings.shape}", flush=True)
 
-    # ===== 3. 建全局 FAISS 索引 =====
+    # ===== 3. Build global FAISS index =====
     print("\nBuilding global FAISS index...")
     index = build_faiss_index(global_embeddings, use_gpu=use_gpu_faiss)
     print("FAISS index built successfully.")
 
-    # ===== 4. 为每个期刊提前打开输出文件句柄 =====
+    # ===== 4. Open output file handles for each journal in advance =====
     print("\nOpening output files...")
     output_files = {}
     try:
@@ -131,17 +131,17 @@ def main():
             output_files[journal_dir] = open(out_path, "w", encoding="utf-8")
             print(f"Ready to write: {out_path}")
 
-        # ===== 5. 批量全局自检索（保留自身） =====
+        # ===== 5. Batched global self-retrieval (keep self) =====
         print(f"\nStarting global self-retrieval (Batch size: {batch_size})...", flush=True)
 
-        # 保留自身，所以直接检索 top_k
+        # Keep self-match, so retrieve top_k directly
         search_k = top_k
 
         for i in range(0, total_pairs, batch_size):
             end_idx = min(i + batch_size, total_pairs)
             query_vectors = global_embeddings[i:end_idx]
 
-            # 批量检索
+            # Batch search
             batch_scores, batch_indices = index.search(query_vectors, search_k)
 
             for j in range(len(query_vectors)):
@@ -159,7 +159,7 @@ def main():
 
                     hit_meta = global_metadata[idx]
 
-                    # 精简保存字段
+                    # Keep only essential fields
                     retrieved_items.append({
                         "rank": rank,
                         "score": float(score),
@@ -170,7 +170,7 @@ def main():
                         "source_path": hit_meta.get("source_path", ""),
                     })
 
-                # 精简 query 侧字段
+                # Keep only essential query-side fields
                 out_record = {
                     "query_pair_id": query_meta["pair_id"],
                     "query_doi": query_meta.get("doi", ""),

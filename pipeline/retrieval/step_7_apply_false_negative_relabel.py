@@ -74,7 +74,7 @@ def main():
         f"Metadata length {len(meta)} does not match embedding number {embs.shape[0]}"
     )
 
-    # 按 row_idx 分组，保证只在同一个 query 的 top200 内计算
+    # Group by row_idx so similarity is computed only within each query's top200
     group_by_row = defaultdict(list)
     for m in meta:
         group_by_row[int(m["row_idx"])].append(m)
@@ -102,7 +102,7 @@ def main():
         pos_embs = embs[pos_indices]
         neg_embs = embs[neg_indices]
 
-        # embeddings 已经 normalize，因此点积就是 cosine similarity
+        # embeddings are already normalized, so dot product equals cosine similarity
         sim_matrix = neg_embs @ pos_embs.T
 
         max_sims = sim_matrix.max(axis=1)
@@ -119,17 +119,17 @@ def main():
             if ev_idx >= len(evidences):
                 continue
 
-            # 防止重复修改：只修改原始负例
+            # Avoid re-editing: only change original negatives
             if normalize_label(evidences[ev_idx].get("label", False)):
                 continue
 
             matched_pos = pos_items[int(max_pos_offsets[neg_i])]
             matched_pos_ev_idx = int(matched_pos["ev_idx"])
 
-            # 修改 label
+            # Update label
             evidences[ev_idx]["label"] = True
 
-            # 可选：保留重标注信息，方便之后追踪
+            # Optional: keep relabel metadata for later tracing
             evidences[ev_idx]["relabel_source"] = "qwen3_embedding_pos_neg_similarity"
             evidences[ev_idx]["relabel_threshold"] = args.threshold
             evidences[ev_idx]["relabel_score"] = score

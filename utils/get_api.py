@@ -7,7 +7,7 @@ def load_model(engine, model_path):
     llm = None
     from vllm import LLM
     if engine == "vllm":
-        # tensor_parallel_size为能使用的GPU数量
+        # tensor_parallel_size is the number of usable GPUs
         gpu_num = torch.cuda.device_count()
         print(f"GPU number: {gpu_num}")
         llm = LLM(model=model_path, task="generate", tensor_parallel_size=gpu_num, gpu_memory_utilization=0.9, trust_remote_code=True)

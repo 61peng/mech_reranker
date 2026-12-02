@@ -77,8 +77,8 @@ def find_link_content(content, target_link):
 
 def extract_evidences_from_pair(source_path, link, aspect_idx):
     """
-    返回该 pair 下这个 aspect 的全部 evidence:
-    primary + secondary 合并
+    Return all evidence for this aspect under the given pair:
+    primary + secondary merged.
     """
     doc = load_evidence_file(source_path)
     if doc is None:
@@ -116,8 +116,8 @@ def extract_evidences_from_pair(source_path, link, aspect_idx):
 
 def build_pair_pool_from_pair_data_root(pair_data_root):
     """
-    扫描 pair_data/*/pair_dataset.jsonl
-    得到所有可作为负例来源的 pair 池
+    Scan pair_data/*/pair_dataset.jsonl
+    and build a pool of all pairs available as negative sources.
     """
     pool = []
 
@@ -172,7 +172,7 @@ def main():
         for idx, query in enumerate(selected_queries):
             query_pair_id = query["pair_id"]
 
-            # 1) 正例：query 自身 pair 的所有 evidence
+            # 1) Positives: all evidence from the query's own pair
             positive_evidences_raw = extract_evidences_from_pair(
                 source_path=query["source_path"],
                 link=query["link"],
@@ -200,7 +200,7 @@ def main():
                 missing_positive_count += 1
                 print(f"[WARN] no positive evidence found for {query_pair_id}")
 
-            # 2) 负例：从全局 pair pool 随机获取，排除自身 pair
+            # 2) Negatives: sample from the global pair pool, excluding the query's own pair
             negative_candidates = [x for x in pair_pool if x["pair_id"] != query_pair_id]
             random.shuffle(negative_candidates)
 

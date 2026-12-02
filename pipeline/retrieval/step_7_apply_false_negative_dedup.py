@@ -75,7 +75,7 @@ def main():
         f"Metadata length {len(meta)} does not match embedding number {embs.shape[0]}"
     )
 
-    # 按 row_idx 分组，保证只在同一个 query 的 top200 内计算
+    # Group by row_idx so similarity is computed only within each query's top200
     group_by_row = defaultdict(list)
     for m in meta:
         group_by_row[int(m["row_idx"])].append(m)
@@ -95,8 +95,8 @@ def main():
 
         original_candidate_count = len(evidences)
 
-        # 注意：这里必须基于原始 meta 的 label 判断正负例
-        # 不要用 test_099 重新生成的 meta，否则 false negative 已经被改成 True 了
+        # Important: judge pos/neg from the original meta labels.
+        # Do not use meta regenerated from test_099, or false negatives will already be True.
         pos_items = [x for x in items if int(x["label"]) == 1]
         neg_items = [x for x in items if int(x["label"]) == 0]
 
@@ -118,7 +118,7 @@ def main():
         pos_embs = embs[pos_indices]
         neg_embs = embs[neg_indices]
 
-        # embeddings 已经 normalize，因此点积就是 cosine similarity
+        # embeddings are already normalized, so dot product equals cosine similarity
         sim_matrix = neg_embs @ pos_embs.T
 
         max_sims = sim_matrix.max(axis=1)
@@ -138,7 +138,7 @@ def main():
             if ev_idx >= len(evidences):
                 continue
 
-            # 只删除原始负例；如果 input_path 本身某条已经是 True，不删除
+            # Only delete original negatives; skip if input_path already has label True
             if normalize_label(evidences[ev_idx].get("label", False)):
                 continue
 
@@ -181,7 +181,7 @@ def main():
             dedup_logs.append(log_record)
 
         if delete_ev_indices:
-            # 统一删除，避免边遍历边删导致 ev_idx 错位
+            # Delete in one pass to avoid ev_idx shifts from deleting while iterating
             new_evidences = [
                 ev for i, ev in enumerate(evidences)
                 if i not in delete_ev_indices

@@ -87,11 +87,11 @@ def check_source_distribution(records):
     print("\n===== Source Dataset Coverage Check =====")
     for j in JOURNALS:
         if journal_counter[j] < MIN_PER_JOURNAL:
-            raise ValueError(f"期刊 {j} 只有 {journal_counter[j]} 条，少于 {MIN_PER_JOURNAL}")
+            raise ValueError(f"Journal {j} has only {journal_counter[j]} samples, fewer than {MIN_PER_JOURNAL}")
     for l in LINKS:
         if link_counter[l] < MIN_PER_LINK:
-            raise ValueError(f"关系 {l} 只有 {link_counter[l]} 条，少于 {MIN_PER_LINK}")
-    print("原始数据覆盖度满足要求。")
+            raise ValueError(f"Link {l} has only {link_counter[l]} samples, fewer than {MIN_PER_LINK}")
+    print("Source data coverage requirements are satisfied.")
 
 
 def select_queries(data):
@@ -105,11 +105,11 @@ def select_queries(data):
     journal_count = Counter()
     link_count = Counter()
 
-    # Step 1: 先保证每个期刊至少100条
+    # Step 1: ensure at least 100 samples per journal
     for journal in JOURNALS:
         journal_samples = [x for x in data if x["journal"] == journal and x["pair_id"] not in selected_ids]
         if len(journal_samples) < MIN_PER_JOURNAL:
-            raise ValueError(f"期刊 {journal} 样本不足")
+            raise ValueError(f"Insufficient samples for journal {journal}")
         chosen = journal_samples[:MIN_PER_JOURNAL]
         for x in chosen:
             selected.append(x)
@@ -117,9 +117,9 @@ def select_queries(data):
             journal_count[x["journal"]] += 1
             link_count[x["link"]] += 1
 
-    print(f"完成期刊覆盖选择，当前 selected = {len(selected)}")
+    print(f"Finished journal coverage selection, current selected = {len(selected)}")
 
-    # Step 2: 再补足每个关系至少200条
+    # Step 2: top up each link to at least 200 samples
     for link in LINKS:
         need = max(0, MIN_PER_LINK - link_count[link])
         if need == 0:
@@ -127,7 +127,7 @@ def select_queries(data):
 
         link_samples = [x for x in data if x["link"] == link and x["pair_id"] not in selected_ids]
         if len(link_samples) < need:
-            raise ValueError(f"关系 {link} 还缺 {need} 条，但剩余不足")
+            raise ValueError(f"Link {link} still needs {need} samples, but not enough remain")
 
         chosen = link_samples[:need]
         for x in chosen:
@@ -136,14 +136,14 @@ def select_queries(data):
             journal_count[x["journal"]] += 1
             link_count[x["link"]] += 1
 
-    print(f"完成关系覆盖选择，当前 selected = {len(selected)}")
+    print(f"Finished link coverage selection, current selected = {len(selected)}")
 
-    # Step 3: 补满到2000条
+    # Step 3: fill up to 2000 samples
     remaining = [x for x in data if x["pair_id"] not in selected_ids]
     need_more = TARGET_SIZE - len(selected)
 
     if need_more < 0:
-        raise ValueError(f"仅满足覆盖约束就已经超过 {TARGET_SIZE} 条，当前为 {len(selected)} 条")
+        raise ValueError(f"Coverage constraints alone already exceed {TARGET_SIZE} samples; currently {len(selected)}")
 
     chosen = remaining[:need_more]
     for x in chosen:
@@ -153,7 +153,7 @@ def select_queries(data):
         link_count[x["link"]] += 1
 
     if len(selected) != TARGET_SIZE:
-        raise ValueError(f"最终 selected 数量不是 {TARGET_SIZE}，而是 {len(selected)}")
+        raise ValueError(f"Final selected count is not {TARGET_SIZE}, but {len(selected)}")
 
     return selected
 

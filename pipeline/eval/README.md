@@ -10,17 +10,6 @@ Revision / ranking evaluation code is organized into **three script classes**:
 
 Shared bootstrap dumps stay under `data/analysis/rerank_eval/`.
 
-## Naming
-
-```text
-eval/eval_*.py
-eval/export_*.py
-analyze/analyze_<NN>_<section>_<slug>.py
-plot/plot_<NN>_<section>_<slug>.py
-```
-
-Figure stem must match plot script stem after `plot_`.
-
 ## Run examples
 
 ```bash

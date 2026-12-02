@@ -123,7 +123,7 @@ def build_embeddings_for_all_journals(
     model_kwargs = {}
     if torch.cuda.is_available() and use_fp16:
         model_kwargs["torch_dtype"] = torch.float16
-        # 如果环境支持可打开：
+        # Enable if the environment supports it:
         # model_kwargs["attn_implementation"] = "flash_attention_2"
 
     model = AutoModel.from_pretrained(model_name, **model_kwargs)

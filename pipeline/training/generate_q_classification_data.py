@@ -25,8 +25,8 @@ def normalize_link(link: str) -> str:
 
 def build_query_text(sample: Dict[str, Any]) -> str:
     """
-    构造 query classifier 的输入文本。
-    优先使用 pair_text；如果没有，则回退到结构化拼接。
+    Build input text for the query classifier.
+    Prefer pair_text; if absent, fall back to structured concatenation.
     """
 
     cause_aspect = str(sample.get("cause_aspect", "")).strip()

@@ -273,29 +273,29 @@ swift sft \
   --load_from_cache_file true
 ```
 
-### 4. Ablation（LoRA 续训）
+### 4. Ablation (LoRA continued training)
 
-从一阶段 listwise LoRA 接着训，优化器重新开始，输出写到新目录。四条对照**分开跑**，不要叠在同一次训练里。
+Continue training from the stage-1 listwise LoRA; the optimizer restarts, and outputs go to a new directory. Run the four ablations **separately** — do not stack them in a single training run.
 
-| 设定 | 负例组成 | plugin | 图例 |
+| Setting | Negative composition | plugin | Legend |
 | --- | --- | --- | --- |
-| Hard SameLink + Random (Ours) | hard 前缀为 Hard∩SameLink，其余为 random/easy | `listwise_hardneg.py` | Mech-Ranker |
-| 100% Hard SameLink | 只有 Hard∩SameLink | `listwise_hardneg.py` | w/o Random |
-| 100% Random | 原 `train_reranker.jsonl`，官方随机负例 | `listwise_rank_eval.py` | w/o Link-aware |
-| 100% Same-Link | 同 PSPP link，不筛 hard | `listwise_rank_eval.py` | w/o Hard |
+| Hard SameLink + Random (Ours) | hard prefix is Hard∩SameLink; the rest are random/easy | `listwise_hardneg.py` | Mech-Ranker |
+| 100% Hard SameLink | Hard∩SameLink only | `listwise_hardneg.py` | w/o Random |
+| 100% Random | original `train_reranker.jsonl`, official random negatives | `listwise_rank_eval.py` | w/o Link-aware |
+| 100% Same-Link | same PSPP link; no hard filtering | `listwise_rank_eval.py` | w/o Hard |
 
-- `listwise_hardneg.py`：训练时按 index 混合采 hard/easy，并挂上与 `eval_rerank` 一致的 query 级评估。
-- `listwise_rank_eval.py`：只换评估，不改官方 listwise 采样。
+- `listwise_hardneg.py`: mixes hard/easy sampling by index at train time, and attaches query-level eval consistent with `eval_rerank`.
+- `listwise_rank_eval.py`: swaps evaluation only; does not change official listwise sampling.
 
-一阶段 adapter：
+Stage-1 adapters:
 
 - 0.6B: `model/trained_model/revision/Qwen3-Reranker-0.6B_listwise_lora/v0-20261026-164906/checkpoint-735`
 - 4B: `model/trained_model/revision/Qwen3-Reranker-4B_listwise_lora/v0-20261026-174400/checkpoint-735`
 - 8B: `model/trained_model/revision/Qwen3-Reranker-8B_listwise_lora/v0-20261026-175134/checkpoint-369`
 
-#### 数据准备
+#### Data preparation
 
-Hard SameLink + Random（负例 = hard samelink 前缀 + 其余）：
+Hard SameLink + Random (negatives = hard samelink prefix + the rest):
 
 ```
 python pipeline/training/revision/build_listwise_hardneg_data.py \
@@ -305,7 +305,7 @@ python pipeline/training/revision/build_listwise_hardneg_data.py \
   --index data/pipeline_output/training/revision/listwise_rerank/train_reranker_hardneg_samelink_0.6B_index.json
 ```
 
-100% Hard SameLink（`--hard_only`）：
+100% Hard SameLink (`--hard_only`):
 
 ```
 python pipeline/training/revision/build_listwise_hardneg_data.py \
@@ -316,9 +316,9 @@ python pipeline/training/revision/build_listwise_hardneg_data.py \
   --index data/pipeline_output/training/revision/listwise_rerank/train_reranker_hardneg_samelink_only_0.6B_index.json
 ```
 
-4B / 8B 把 `--scores` / `--output` / `--index` 换成对应尺寸的 fusion 分数与文件名即可（如 `..._4B_listwise_lora_735.jsonl`、`..._8B_listwise_lora_369.jsonl`）。
+For 4B / 8B, swap `--scores` / `--output` / `--index` to the fusion scores and filenames for that size (e.g. `..._4B_listwise_lora_735.jsonl`, `..._8B_listwise_lora_369.jsonl`).
 
-100% Same-Link（三尺寸共用）：
+100% Same-Link (shared across all three sizes):
 
 ```
 python pipeline/training/revision/generate_qwen_sametype_data.py \
@@ -327,9 +327,9 @@ python pipeline/training/revision/generate_qwen_sametype_data.py \
   --max_negatives 50
 ```
 
-#### Ours：Hard SameLink + Random
+#### Ours: Hard SameLink + Random
 
-`HARD_NEGATIVE_SAMPLES=5`：每个正例采 5 个 hard samelink + 5 个其余负例（`MAX_NEGATIVE_SAMPLES=10`）。
+`HARD_NEGATIVE_SAMPLES=5`: sample 5 hard samelink + 5 other negatives per positive (`MAX_NEGATIVE_SAMPLES=10`).
 
 **0.6B**
 
@@ -375,7 +375,7 @@ swift sft \
   --load_from_cache_file true
 ```
 
-**4B**（`RERANK_EVAL_BATCH_SIZE=32`）
+**4B** (`RERANK_EVAL_BATCH_SIZE=32`)
 
 ```
 MAX_POSITIVE_SAMPLES=7 \
@@ -419,7 +419,7 @@ swift sft \
   --load_from_cache_file true
 ```
 
-**8B**（建议单卡；`RERANK_EVAL_BATCH_SIZE=16`）
+**8B** (single GPU recommended; `RERANK_EVAL_BATCH_SIZE=16`)
 
 ```
 MAX_POSITIVE_SAMPLES=7 \
@@ -463,9 +463,9 @@ swift sft \
   --load_from_cache_file true
 ```
 
-#### w/o Random：100% Hard SameLink
+#### w/o Random: 100% Hard SameLink
 
-`HARD_NEGATIVE_SAMPLES=10`，负例池几乎全是 hard samelink。
+`HARD_NEGATIVE_SAMPLES=10`; the negative pool is almost entirely hard samelink.
 
 **0.6B**
 
@@ -511,13 +511,13 @@ swift sft \
   --load_from_cache_file true
 ```
 
-**4B / 8B**：把 `model` / `adapters` / `dataset` / `LISTWISE_HARDNEG_INDEX` / `output_dir` 换成对应尺寸；4B 用 `RERANK_EVAL_BATCH_SIZE=32`，8B 用 `16`。数据文件为 `train_reranker_hardneg_samelink_only_{4B,8B}.jsonl` 与同名 `_index.json`。
+**4B / 8B**: swap `model` / `adapters` / `dataset` / `LISTWISE_HARDNEG_INDEX` / `output_dir` for the matching size; use `RERANK_EVAL_BATCH_SIZE=32` for 4B and `16` for 8B. Data files are `train_reranker_hardneg_samelink_only_{4B,8B}.jsonl` and the same-named `_index.json`.
 
-#### w/o Link-aware：100% Random
+#### w/o Link-aware: 100% Random
 
-同一阶段训练集再续训，官方 listwise 随机负例。plugin 只用 `listwise_rank_eval.py`。
+Continue training on the same stage-1 training set with official listwise random negatives. Use only the `listwise_rank_eval.py` plugin.
 
-**0.6B**（示例 1 epoch；需要更长可改 `--num_train_epochs`）
+**0.6B** (example with 1 epoch; increase `--num_train_epochs` if you need longer)
 
 ```
 MAX_POSITIVE_SAMPLES=7 \
@@ -559,11 +559,11 @@ swift sft \
   --load_from_cache_file true
 ```
 
-**4B / 8B**：换 `model` / `adapters` / `output_dir`；数据仍用 `train_reranker.jsonl`。已跑过的对照常用 `--num_train_epochs 3`，`output_dir` 亦可写作 `..._listwise_lora`（会新建 `v*-时间戳` 子目录）。
+**4B / 8B**: swap `model` / `adapters` / `output_dir`; data remains `train_reranker.jsonl`. Prior ablation runs often use `--num_train_epochs 3`; `output_dir` may also be written as `..._listwise_lora` (a new `v*-timestamp` subdirectory will be created).
 
-#### w/o Hard：100% Same-Link
+#### w/o Hard: 100% Same-Link
 
-负例只留与 query 同 PSPP link 的证据，不筛 hard；官方 listwise + `listwise_rank_eval.py`。三尺寸共用 `train_reranker_samelink_neg.jsonl`。
+Keep only negatives that share the query's PSPP link; no hard filtering. Official listwise + `listwise_rank_eval.py`. All three sizes share `train_reranker_samelink_neg.jsonl`.
 
 **0.6B**
 
@@ -607,17 +607,17 @@ swift sft \
   --load_from_cache_file true
 ```
 
-**4B / 8B**：换 `model` / `adapters` / `output_dir`（如 `..._4B_listwise_lora_sametype`、`..._8B_listwise_lora_sametype`）；数据不变。
+**4B / 8B**: swap `model` / `adapters` / `output_dir` (e.g. `..._4B_listwise_lora_sametype`, `..._8B_listwise_lora_sametype`); data unchanged.
 
-### 5. 其他方案
+### 5. Other approaches
 
-以下是在 listwise LoRA 之外尝试过的三类对照（默认写 0.6B）。测试结果默认在 `data/pipeline_output/rerank/revision/reviewer2/`；同方法多 ckpt 只列一个代表文件。
+Three families of ablations tried beyond listwise LoRA (defaults shown for 0.6B). Test results default to `data/pipeline_output/rerank/revision/reviewer2/`; when a method has multiple checkpoints, only one representative file is listed.
 
-#### 5.1 第二阶段学习
+#### 5.1 Stage-2 learning
 
 ##### Evidence-link pointwise BCE
 
-在 listwise `checkpoint-735` 上续训：document 为 `[LINK] {link}\n{text}`，pointwise BCE（`pos_weight≈10.93`）。
+Continue training from listwise `checkpoint-735`: document is `[LINK] {link}\n{text}`, pointwise BCE (`pos_weight≈10.93`).
 
 ```
 export GENERATIVE_RERANKER_POSITIVE_TOKEN=yes
@@ -657,7 +657,7 @@ swift sft \
   --load_from_cache_file true
 ```
 
-推理（`--fields text_link`）：
+Inference (`--fields text_link`):
 
 ```
 python pipeline/fusion/run_relation_bce.py \
@@ -666,11 +666,11 @@ python pipeline/fusion/run_relation_bce.py \
   --output_dir data/pipeline_output/rerank/revision/reviewer2
 ```
 
-输出：`test_Qwen3-Reranker-0.6B_listwise_bce_lora_evidence_link_23756.jsonl`（Hit@1 91.95，nDCG@20 71.31）
+Output: `test_Qwen3-Reranker-0.6B_listwise_bce_lora_evidence_link_23756.jsonl` (Hit@1 91.95, nDCG@20 71.31)
 
 ##### Evidence-text pointwise BCE
 
-同上，但 document 只有证据正文（无 `[LINK]`），数据为 `train_evidence.jsonl` / `val_evidence.jsonl`。
+Same as above, but the document is evidence text only (no `[LINK]`); data is `train_evidence.jsonl` / `val_evidence.jsonl`.
 
 ```
 export GENERATIVE_RERANKER_POSITIVE_TOKEN=yes
@@ -717,17 +717,17 @@ python pipeline/fusion/run_relation_bce.py \
   --output_dir data/pipeline_output/rerank/revision/reviewer2
 ```
 
-输出：`test_Qwen3-Reranker-0.6B_listwise_bce_lora_evidence_text_23756.jsonl`（Hit@1 92.30，nDCG@20 71.57）
+Output: `test_Qwen3-Reranker-0.6B_listwise_bce_lora_evidence_text_23756.jsonl` (Hit@1 92.30, nDCG@20 71.57)
 
 ##### Evidence-text from base
 
-不加载 listwise adapter，从 base 直接训 text BCE（其余与上节相同，去掉 `--adapters`，`output_dir` 改为 `..._bce_lora_evidence_text`）。
+Do not load the listwise adapter; train text BCE from the base model directly (otherwise same as the previous section — drop `--adapters`, set `output_dir` to `..._bce_lora_evidence_text`).
 
-输出：`test_Qwen3-Reranker-0.6B_bce_lora_evidence_text_23756.jsonl`（Hit@1 91.85，nDCG@20 71.10）
+Output: `test_Qwen3-Reranker-0.6B_bce_lora_evidence_text_23756.jsonl` (Hit@1 91.85, nDCG@20 71.10)
 
-##### Same-link 加权 pointwise BCE
+##### Same-link weighted pointwise BCE
 
-不删负例：同 link 负例权重 2、跨 link 1，正例权重使正负总质量相等；document 仍为证据正文。`val_dataset` 用带 `pair_id` 的 test 逐条文件，按 query 算 nDCG@20 选模。
+Do not drop negatives: same-link negatives get weight 2, cross-link get 1; positive weights are set so total positive/negative mass is equal. Document remains evidence text. `val_dataset` uses the per-pair test file with `pair_id`; select the model by query-level nDCG@20.
 
 ```
 export GENERATIVE_RERANKER_POSITIVE_TOKEN=yes
@@ -770,13 +770,13 @@ swift sft \
   --load_from_cache_file true
 ```
 
-训练过程中每次 eval 会写出得分文件；选模最优：
+Each eval during training writes a score file; best model for selection:
 
-输出：`test_Qwen3-Reranker-0.6B_evidence_text_link_weighted_10000.jsonl`（Hit@1 92.60，nDCG@20 71.62）
+Output: `test_Qwen3-Reranker-0.6B_evidence_text_link_weighted_10000.jsonl` (Hit@1 92.60, nDCG@20 71.62)
 
 ##### Gated evidence classifier
 
-冻结 listwise LoRA，在 mean-pool hidden 上训二分类 gate 头，用 pos−neg logit 排序（不再用 yes/no）。
+Freeze the listwise LoRA; train a binary gate head on mean-pooled hidden states; rank by pos−neg logit (no longer yes/no).
 
 ```
 python pipeline/training/train_evidence_classifier.py \
@@ -796,13 +796,13 @@ python pipeline/fusion/run_gated_classifier.py \
   --output_dir data/pipeline_output/rerank/revision/reviewer2
 ```
 
-输出：`test_Qwen3-Reranker-0.6B_listwise_gate_evidence_link_32000.jsonl`（Hit@1 84.60，nDCG@20 62.45）
+Output: `test_Qwen3-Reranker-0.6B_listwise_gate_evidence_link_32000.jsonl` (Hit@1 84.60, nDCG@20 62.45)
 
-#### 5.2 融合（冻结 Stage-1 / Stage-2）
+#### 5.2 Fusion (freeze Stage-1 / Stage-2)
 
-##### 标量全局融合
+##### Scalar global fusion
 
-`s = z(s_listwise) + λ · z(s_evidence_text)`，只在训练集上拟合 λ（约 0.22），测试时用 `apply_global_fusion.py`。
+`s = z(s_listwise) + λ · z(s_evidence_text)`; fit λ on the training set only (≈0.22), then apply at test time with `apply_global_fusion.py`.
 
 ```
 python pipeline/fusion/apply_global_fusion.py \
@@ -812,11 +812,11 @@ python pipeline/fusion/apply_global_fusion.py \
   --output data/pipeline_output/rerank/revision/reviewer2/test_Qwen3-Reranker-0.6B_listwise_735_evidence_text_23756_global.jsonl
 ```
 
-输出：`test_Qwen3-Reranker-0.6B_listwise_735_evidence_text_23756_global.jsonl`（Hit@1 91.50，nDCG@20 70.89）
+Output: `test_Qwen3-Reranker-0.6B_listwise_735_evidence_text_23756_global.jsonl` (Hit@1 91.50, nDCG@20 70.89)
 
-##### Score MLP 融合
+##### Score MLP fusion
 
-冻结 listwise 分数与 gate 分数，训浅层 MLP 输出最终排序分。
+Freeze listwise scores and gate scores; train a shallow MLP to output the final ranking score.
 
 ```
 python pipeline/fusion/train_global_fusion.py train \
@@ -831,11 +831,11 @@ python pipeline/fusion/train_global_fusion.py apply \
   --output data/pipeline_output/rerank/revision/reviewer2/test_fusion_mlp.jsonl
 ```
 
-输出：`test_fusion_mlp.jsonl`（Hit@1 91.05，nDCG@20 70.72）
+Output: `test_fusion_mlp.jsonl` (Hit@1 91.05, nDCG@20 70.72)
 
 ##### α-gate
 
-冻结 listwise + evidence-link 的 logit 与 last-token hidden，学 α 混合两路；需先跑 `pipeline/fusion/extract_fusion_hidden.py` 缓存 hidden。仅有 160-query holdout，**无完整测试 jsonl**。
+Freeze listwise + evidence-link logits and last-token hidden states; learn α to mix the two streams. First run `pipeline/fusion/extract_fusion_hidden.py` to cache hiddens. Only a 160-query holdout; **no full test jsonl**.
 
 ```
 python pipeline/fusion/train_residual_gate.py train \
@@ -843,11 +843,11 @@ python pipeline/fusion/train_residual_gate.py train \
   --device cuda:0
 ```
 
-权重：`data/pipeline_output/training/revision/fusion/residual_gate_v2.pt`
+Weights: `data/pipeline_output/training/revision/fusion/residual_gate_v2.pt`
 
 ##### Fusion residual
 
-`s = s_listwise + MLP(z_listwise, z_link, h_listwise, h_link)`，末层 zero-init。同样依赖 cached hidden；**无完整测试 jsonl**。
+`s = s_listwise + MLP(z_listwise, z_link, h_listwise, h_link)`, with zero-init on the last layer. Also depends on cached hiddens; **no full test jsonl**.
 
 ```
 python pipeline/fusion/train_listwise_residual.py train \
@@ -855,11 +855,11 @@ python pipeline/fusion/train_listwise_residual.py train \
   --device cuda:0
 ```
 
-权重：`data/pipeline_output/training/revision/fusion/fusion_residual.pt`
+Weights: `data/pipeline_output/training/revision/fusion/fusion_residual.pt`
 
-#### 5.3 联合训练（listwise + BCE）
+#### 5.3 Joint training (listwise + BCE)
 
-同一 LoRA 上 `L = listwise CE + 0.1·BCE`，数据为 `dual_task/`（document 为 text_link）。
+On the same LoRA: `L = listwise CE + 0.1·BCE`; data is `dual_task/` (document is text_link).
 
 ##### From listwise
 
@@ -909,10 +909,10 @@ swift sft \
   --load_from_cache_file true
 ```
 
-输出：`test_Qwen3-Reranker-0.6B_listwise_bce_lora_dual_1960.jsonl`（Hit@1 90.10，nDCG@20 70.12）
+Output: `test_Qwen3-Reranker-0.6B_listwise_bce_lora_dual_1960.jsonl` (Hit@1 90.10, nDCG@20 70.12)
 
 ##### From base
 
-去掉 `--adapters`，`learning_rate` 改为 `5e-5`，`output_dir` 改为 `..._base_listwise_bce_lora_dual`。
+Drop `--adapters`, set `learning_rate` to `5e-5`, and set `output_dir` to `..._base_listwise_bce_lora_dual`.
 
-输出：`test_Qwen3-Reranker-0.6B_base_listwise_bce_lora_dual_2205.jsonl`（试过的最优：Hit@1 93.15，nDCG@20 71.68；val 选模为 2450，test 上不如 2205）
+Output: `test_Qwen3-Reranker-0.6B_base_listwise_bce_lora_dual_2205.jsonl` (best tried: Hit@1 93.15, nDCG@20 71.68; val selected checkpoint 2450, which underperforms 2205 on test)

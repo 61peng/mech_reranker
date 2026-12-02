@@ -51,16 +51,16 @@ def sort_negatives_by_hardness(
     negatives: List[Tuple[str, Dict[str, Any]]]
 ) -> List[Tuple[str, Dict[str, Any]]]:
     """
-    更“难”的负样本排前面：
-    1) retrieved_rank 越靠前越难
-    2) retrieved_score 越高越难
+    Rank harder negatives first:
+    1) Lower retrieved_rank is harder
+    2) Higher retrieved_score is harder
     """
     def key_fn(item: Tuple[str, Dict[str, Any]]):
         _, meta = item
         rank = meta.get("retrieved_rank", None)
         score = meta.get("retrieved_score", None)
 
-        # rank 越小越难；score 越大越难
+        # Smaller rank is harder; larger score is harder
         rank_key = rank if isinstance(rank, (int, float)) else 10**9
         score_key = -(score if isinstance(score, (int, float)) else -10**9)
         return (rank_key, score_key)
@@ -105,7 +105,7 @@ def select_negatives(
 
         chosen = hard_part + random_part
 
-        # 为了避免训练文件总是同样顺序，可打乱
+        # Shuffle so the training file does not always have the same order
         rng.shuffle(chosen)
         return chosen
 
@@ -181,7 +181,7 @@ def convert_one_sample(
     if keep_all_positives or max_positives is None or max_positives <= 0:
         selected_pos = raw_positives
     else:
-        # 正样本一般不建议裁得太狠，尽量保留更多真实支持证据
+        # Prefer not cutting positives too aggressively; keep more true supporting evidence
         selected_pos = raw_positives[:max_positives]
 
     selected_neg = select_negatives(
@@ -313,4 +313,4 @@ if __name__ == "__main__":
     main()
 
 
-# 命令：python pipeline/training/generate_qwen_data.py   --input dataset/train_v2.jsonl   --output dataset/train_reranker.jsonl   --negative_strategy hard_random   --max_negatives 50   --num_hard_negatives 30   --keep_all_positives
+# Command: python pipeline/training/generate_qwen_data.py   --input dataset/train_v2.jsonl   --output dataset/train_reranker.jsonl   --negative_strategy hard_random   --max_negatives 50   --num_hard_negatives 30   --keep_all_positives

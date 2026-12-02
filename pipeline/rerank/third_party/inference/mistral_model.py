@@ -143,7 +143,7 @@ def token_compress(compress_ratio,
     raw_mask_prompt_index = raw_mask_prompt_index_start & raw_mask_prompt_index_end
     # replace the prompt hidden states
     new_hidden_states[new_mask_prompt_index] = hidden_states[raw_mask_prompt_index]
-    # 以上均没问题
+    # Everything above is fine
 
     # print(new_hidden_states.view(len(new_hidden_states), -1))
     # print(new_attention_mask)

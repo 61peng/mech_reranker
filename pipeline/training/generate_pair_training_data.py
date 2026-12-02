@@ -224,7 +224,7 @@ def main():
         candidates = positives + lw_neg
 
         if len(candidates) > args.max_listwise_candidates:
-            # 优先保留全部正例，再截断负例
+            # Prefer keeping all positives, then truncate negatives
             pos_keep = positives
             remaining = args.max_listwise_candidates - len(pos_keep)
             if remaining < 0:
@@ -234,7 +234,7 @@ def main():
                 neg_keep = lw_neg[:remaining]
             candidates = pos_keep + neg_keep
 
-        # 打乱顺序，避免模型记住固定位置偏置
+        # Shuffle to avoid the model learning fixed position bias
         rng.shuffle(candidates)
 
         group = {

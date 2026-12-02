@@ -58,15 +58,15 @@ DEFAULT_LABEL2ID = {
     "Processing → Performance": 5,
     "Structure → Performance": 6,
 }
-COND_ZH = {
-    "full": "完整融合",
-    "no_fusion": "关闭融合",
-    "text_only": "仅检索分",
-    "pspp_only": "仅 PSPP",
-    "shuffled": "打乱 PSPP",
-    "random": "随机 PSPP",
-    "oracle_smooth": "Oracle（金类型 0.9）",
-    "oracle_floor": "Oracle（下限 1e-8）",
+CONDITION_LABELS = {
+    "full": "Full fusion",
+    "no_fusion": "No fusion",
+    "text_only": "Retrieval score only",
+    "pspp_only": "PSPP only",
+    "shuffled": "Shuffled PSPP",
+    "random": "Random PSPP",
+    "oracle_smooth": "Oracle (gold type 0.9)",
+    "oracle_floor": "Oracle (floor 1e-8)",
 }
 
 
@@ -241,71 +241,71 @@ def write_summary_md(path, result, order, show):
     n = result["n_queries"]
     lengths = result["candidate_lengths"]
     length_note = (
-        f"每条 query 的候选数都是 {lengths[0]}。"
+        f"Every query has {lengths[0]} candidates."
         if lengths[0] == lengths[1]
-        else f"各 query 的候选数为 {lengths[0]}–{lengths[1]}，不要求等长。"
+        else f"Queries have {lengths[0]}–{lengths[1]} candidates; equal length is not required."
     )
     listwise_note = ""
     if result.get("listwise_pred"):
         listwise_note = (
-            f"「关闭融合」一行来自独立 listwise 预测 `{result['listwise_pred']}`"
-            f"（score_key=`{result['listwise_score_key']}`）。"
-            "「完整融合」按 gate 文件的 final_score 排序；"
-            "Shuffled / Random / Oracle 在 score_lora 上重算融合分后再排序。"
+            f"The \"No fusion\" row comes from a dedicated listwise prediction `{result['listwise_pred']}`"
+            f" (score_key=`{result['listwise_score_key']}`)."
+            " \"Full fusion\" ranks by final_score from the gate file;"
+            " Shuffled / Random / Oracle recompute fusion scores on score_lora before ranking."
         )
     lines = [
-        "# PSPP 捷径对照",
+        "# PSPP shortcut controls",
         "",
-        f"查询 {n} 条，候选 {result['n_candidates']} 条，正例 {result['n_positives']} 个。"
-        f"{length_note}"
-        f"预测的查询类型与真实类型一致的有 {result['pred_match']}/{n} 条。"
-        f"融合为 score_lora + {result['lambda_fusion']} * log(p)，概率下限 {EPS:g}。",
+        f"{n} queries, {result['n_candidates']} candidates, {result['n_positives']} positives. "
+        f"{length_note} "
+        f"Predicted query type matches gold for {result['pred_match']}/{n} queries. "
+        f"Fusion is score_lora + {result['lambda_fusion']} * log(p), probability floor {EPS:g}.",
         "",
-        f"排序为按分数降序、并列按 evidence_id（避免 gate 文件里的检索序）。"
-        f"不确定度为 {result['n_boot']} 次 query bootstrap（seed={result['seed']}）的 boot_std / 95% CI。"
-        "打乱 PSPP 和随机 PSPP 各用一次固定随机赋值（同一 seed），再做 query bootstrap。"
+        f"Ranking is by descending score, ties broken by evidence_id (avoids retrieval order in the gate file). "
+        f"Uncertainty is boot_std / 95% CI from {result['n_boot']} query bootstraps (seed={result['seed']}). "
+        "Shuffled PSPP and random PSPP each use one fixed random assignment (same seed), then query bootstrap. "
         f"{listwise_note}",
         "",
-        "打乱 PSPP 在该 query 内置换现有 Link，各类型的个数不变。"
-        "随机 PSPP 按整个测试池的类型比例为每条候选重新抽样，不保留该 query 原来的类型个数。",
+        "Shuffled PSPP permutes existing Links within each query, preserving per-type counts. "
+        "Random PSPP redraws each candidate from the test-pool type marginal and does not keep the query's original type counts.",
         "",
     ]
     if "text_only" in order:
         lines += [
-            "仅检索分的 Hit@1 和 MRR 保持为 100，因为每条 query 里最高的第一阶段分数只由正例共享。"
-            "R-Precision 和 nDCG 会看到这个并列之后的排序。",
+            "Retrieval-score-only Hit@1 and MRR stay at 100 because the highest first-stage score in each query is shared only by positives. "
+            "R-Precision and nDCG still see ranking after that tie.",
             "",
         ]
     lines += [
-        "| 条件 | " + " | ".join(show) + " | n |",
+        "| Condition | " + " | ".join(show) + " | n |",
         "| --- | " + " | ".join(["---"] * len(show)) + " | --- |",
     ]
     for name in order:
         block = result["rows"][name]
         cells = " | ".join(fmt_cell(block, metric) for metric in show)
-        lines.append(f"| {COND_ZH[name]} | {cells} | {block['n_queries']} |")
+        lines.append(f"| {CONDITION_LABELS[name]} | {cells} | {block['n_queries']} |")
 
     bonus = result["observed_link_bonus"]
     oracle = result["oracle"]
     lines += [
         "",
-        f"Oracle（金类型 0.9）把 {ORACLE_GOLD_MASS} 的概率放在真实类型上，"
-        f"其余每个类型 {oracle['smooth_other_mass']:.4f}"
-        f"（错类型加分 {oracle['smooth_wrong_type_bonus']:.2f}）。"
-        f"Oracle（下限 {EPS:g}）对其余类型使用该下限"
-        f"（错类型加分 {oracle['floor_wrong_type_bonus']:.2f}）。"
-        f"实际 Link 加分的 5/50/95 分位数是 "
-        f"{bonus['p05']:.2f} / {bonus['p50']:.2f} / {bonus['p95']:.2f}。"
-        "下限那一档的惩罚超出了实际加分的范围，所以它主要按类型是否一致来排。"
-        "两档都不是上界：跨类型证据仍然可能相关。",
+        f"Oracle (gold type 0.9) places mass {ORACLE_GOLD_MASS} on the true type, "
+        f"and {oracle['smooth_other_mass']:.4f} on each other type "
+        f"(wrong-type bonus {oracle['smooth_wrong_type_bonus']:.2f}). "
+        f"Oracle (floor {EPS:g}) uses that floor for other types "
+        f"(wrong-type bonus {oracle['floor_wrong_type_bonus']:.2f}). "
+        f"Observed Link bonus 5/50/95 percentiles are "
+        f"{bonus['p05']:.2f} / {bonus['p50']:.2f} / {bonus['p95']:.2f}. "
+        "The floor oracle's penalty exceeds the observed bonus range, so it ranks mainly by type match. "
+        "Neither oracle is an upper bound: cross-type evidence can still be relevant.",
         "",
-        f"仅 PSPP 平均每条 query 有 {result['pspp_only_ties']['mean_unique_scores_per_query']:.1f} 个不同分数，"
-        f"{result['pspp_only_ties']['queries_with_tied_top_score']}/{n} 条 query 的最高分并列。",
+        f"PSPP-only averages {result['pspp_only_ties']['mean_unique_scores_per_query']:.1f} distinct scores per query; "
+        f"{result['pspp_only_ties']['queries_with_tied_top_score']}/{n} queries have a tied top score.",
         "",
-        "打乱或随机赋值后成绩下降，说明真实的类型元数据带有信息。"
-        "这本身不能说明模型使用了机制内容。",
+        "A drop under shuffled or random assignment shows that real type metadata is informative. "
+        "That alone does not show that the model uses mechanism content.",
         "",
-        "Same-PSPP 池请用 ``pipeline/eval/eval/eval_02_reranking_same_pspp.py`` 单独评估。",
+        "For Same-PSPP pools, evaluate separately with ``pipeline/eval/eval/eval_02_reranking_same_pspp.py``.",
         "",
     ]
     with open(path, "w", encoding="utf-8") as handle:

@@ -33,7 +33,7 @@ def main():
     random.seed(args.seed)
     data = load_jsonl(args.input_jsonl)
 
-    # 按 label 分层
+    # Stratify by label
     by_label = defaultdict(list)
     for x in data:
         by_label[x["label_id"]].append(x)

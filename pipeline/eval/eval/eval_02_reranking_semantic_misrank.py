@@ -193,9 +193,9 @@ def main() -> None:
         "at least one embedding-misranked pair (`emb(neg) >= emb(pos)`). "
         "Δ CI = paired bootstrap over those queries.",
         "",
-        "| 模型规模 | 全部同类型对：Embedding 准确率 | Stage 1 | Stage 2 | "
-        "错排查询：nDCG@20 S1 | S2 | Δ nDCG（95% CI） | "
-        "R-Precision S1 | S2 | Δ R-P（95% CI） |",
+        "| Model size | All same-type pairs: Embedding accuracy | Stage 1 | Stage 2 | "
+        "Misrank queries: nDCG@20 S1 | S2 | Δ nDCG (95% CI) | "
+        "R-Precision S1 | S2 | Δ R-P (95% CI) |",
         "|---|---:|---:|---:|---:|---:|---|---:|---:|---|",
     ]
     for s in summaries:

@@ -43,9 +43,9 @@ def load_jsonl(path):
     return data
 
 
-# dirname -> filenames；用于补全缺 DOI 前缀的 source_path
+# dirname -> filenames; used to fill in source_path missing a DOI prefix
 _dir_listing_cache = {}
-# 原始 source_path -> 解析后的真实路径（含失败的 None）
+# original source_path -> resolved real path (includes failed None)
 _resolve_cache = {}
 
 
@@ -60,9 +60,10 @@ def _list_dir(dirname):
 
 def resolve_path(source_path, repo_root):
     """
-    解析 evidence 文件路径。
-    检索结果里部分 source_path 缺 DOI 前缀（如 s42114-...json vs 10.1007_s42114-...json），
-    在同目录下用 basename / 后缀匹配兜底。
+    Resolve an evidence file path.
+    Some retrieval results omit the DOI prefix in source_path
+    (e.g. s42114-...json vs 10.1007_s42114-...json);
+    fall back to basename / suffix matching within the same directory.
     """
     cache_key = (source_path, repo_root)
     if cache_key in _resolve_cache:
@@ -84,7 +85,7 @@ def resolve_path(source_path, repo_root):
             _resolve_cache[cache_key] = path
             return path
 
-    # 同目录后缀兜底：basename 或 *_{basename}
+    # Same-directory suffix fallback: basename or *_{basename}
     for path in candidates:
         dirname, basename = os.path.dirname(path), os.path.basename(path)
         if not dirname or not basename:
@@ -131,8 +132,8 @@ def find_link_content(content, target_link):
 
 def extract_evidences_from_pair(source_path, link, aspect_idx, repo_root):
     """
-    返回该 pair 下这个 aspect 的全部 evidence:
-    primary + secondary 合并
+    Return all evidence for this aspect under the given pair:
+    primary + secondary merged.
     """
     doc = load_evidence_file(source_path, repo_root)
     if doc is None:
@@ -177,9 +178,9 @@ def group_selected_queries_by_journal(selected_queries):
 
 def load_retrieval_map_for_journal(journal, target_pair_ids, pair_data_root, retrieved_filename):
     """
-    只加载一个 journal 下的 retrieval 文件，
-    并且只保留 target_pair_ids 对应的 query_pair_id 记录。
-    返回 (retrieval_map, status_str)。
+    Load the retrieval file for a single journal,
+    keeping only records whose query_pair_id is in target_pair_ids.
+    Returns (retrieval_map, status_str).
     """
     retrieval_path = os.path.join(pair_data_root, journal, retrieved_filename)
     need = len(set(target_pair_ids))
@@ -278,7 +279,7 @@ def main():
     print(f"retrieved_filename = {args.retrieved_filename}")
     print(f"output = {args.output}")
 
-    # Phase 1: 先把各期刊 retrieval 全部加载完，日志集中打印
+    # Phase 1: finish loading retrieval for all journals first; print logs together
     print("\n=== Loading retrieval maps ===")
     journal_retrieval = {}
     name_width = max((len(j) for j in grouped_queries), default=10)
@@ -294,7 +295,7 @@ def main():
         print(f"  {journal:<{name_width}}  {status}", flush=True)
     print(f"Loaded {len(journal_retrieval)} journals.\n", flush=True)
 
-    # Phase 2: 展开 evidence，只打进度
+    # Phase 2: expand evidence; print progress only
     print("=== Building evidence dataset ===")
     missing_retrieval_count = 0
     missing_positive_count = 0

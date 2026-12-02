@@ -61,7 +61,7 @@ def main():
         f"Metadata length {len(meta)} does not match embedding number {embs.shape[0]}"
     )
 
-    # 按 query 分组
+    # Group by query
     group_by_row = defaultdict(list)
     for m in meta:
         group_by_row[m["row_idx"]].append(m)
@@ -81,7 +81,7 @@ def main():
         pos_embs = embs[pos_indices]
         neg_embs = embs[neg_indices]
 
-        # embeddings 已经 normalize，点积就是 cosine
+        # embeddings are already normalized, so dot product equals cosine
         sim_matrix = neg_embs @ pos_embs.T
 
         max_sims = sim_matrix.max(axis=1)
@@ -122,14 +122,14 @@ def main():
         reverse=True,
     )
 
-    # 1. 保存所有候选
+    # 1. Save all candidates
     candidates_jsonl = os.path.join(args.output_dir, "candidates_all.jsonl")
     save_jsonl(all_candidates, candidates_jsonl)
 
     candidates_csv = os.path.join(args.output_dir, "candidates_all.csv")
     pd.DataFrame(all_candidates).to_csv(candidates_csv, index=False)
 
-    # 2. 统计不同阈值下命中数量
+    # 2. Count hits under different thresholds
     summary = []
     for th in args.thresholds:
         hit_candidates = [x for x in all_candidates if x["max_pos_similarity"] >= th]
@@ -148,7 +148,7 @@ def main():
     summary_csv = os.path.join(args.output_dir, "threshold_summary.csv")
     summary_df.to_csv(summary_csv, index=False)
 
-    # 3. 按阈值保存易读 json
+    # 3. Save readable JSON per threshold
     candidates_by_threshold = {}
 
     for th in args.thresholds:
@@ -181,7 +181,7 @@ def main():
     with open(by_th_path, "w", encoding="utf-8") as f:
         json.dump(candidates_by_threshold, f, ensure_ascii=False, indent=2)
 
-    # 4. 每个阈值随机 sample，方便人工检查
+    # 4. Random sample per threshold for manual review
     review_samples = {}
 
     for th in args.thresholds:

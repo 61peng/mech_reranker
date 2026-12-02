@@ -2,7 +2,7 @@
 # -*- coding: utf-8 -*-
 
 import os
-os.environ["CUDA_VISIBLE_DEVICES"] = "7"  # 可根据需要调整或改为动态配置
+os.environ["CUDA_VISIBLE_DEVICES"] = "7"  # Adjust as needed, or switch to dynamic config
 import json
 import math
 import random
@@ -19,40 +19,40 @@ from tqdm import tqdm
 
 
 # =========================================================
-# 0. 固定配置：只改这里
+# 0. Fixed config: edit only here
 # =========================================================
 CONFIG = {
-    # 训练模式: "pointwise" 或 "listwise"
+    # Training mode: "pointwise" or "listwise"
     "train_mode": "listwise",
 
-    # 模型类型: "matscibert" 或 "specter2"
+    # Model type: "matscibert" or "specter2"
     "model_type": "specter2",
 
-    # 模型路径
+    # Model paths
     "matscibert_model_name": "model/base_model/matscibert",
-    "specter2_model_name": "model/base_model/specter2_base",   # 若是本地模型，改成本地路径
+    "specter2_model_name": "model/base_model/specter2_base",   # For a local model, set to the local path
 
-    # 数据路径
+    # Data paths
     "pointwise_path": "data/pipeline_output/training/biencoder_pairs/balanced_query_doc_pairs.jsonl",
     "listwise_path": "data/pipeline_output/training/biencoder_pairs/listwise_groups.jsonl",
 
-    # 输出根目录
+    # Output root directory
     "output_root": "model/trained_model/biencoder",
 
-    # 自动切分验证集
+    # Auto-split validation set
     "dev_ratio": 0.1,
     "split_seed": 42,
 
-    # 编码
+    # Encoding
     "pooling": "mean",          # cls / mean / pooler
     "normalize": True,
     "query_max_length": 128,
     "doc_max_length": 256,
 
-    # 训练超参
+    # Training hyperparameters
     "num_epochs": 3,
-    "train_batch_size": 32,     # pointwise 时是 pair batch；listwise 时是 group batch
-    "eval_batch_size": 64,      # listwise 模式下可以自动覆盖成较小值
+    "train_batch_size": 32,     # pair batch for pointwise; group batch for listwise
+    "eval_batch_size": 64,      # may be auto-overridden to a smaller value in listwise mode
     "gradient_accumulation_steps": 1,
     "learning_rate": 2e-5,
     "weight_decay": 0.01,
@@ -63,17 +63,17 @@ CONFIG = {
     "seed": 42,
     "log_steps": 50,
 
-    # 用于 cosine -> logits 的可学习温度初始值
+    # Initial value for the learnable temperature mapping cosine -> logits
     "init_scale": 20.0,
 
-    # listwise 模式建议 batch 小一点
+    # Prefer a smaller batch size in listwise mode
     "listwise_train_batch_size": 8,
     "listwise_eval_batch_size": 8,
 }
 
 
 # =========================================================
-# 1. 工具函数
+# 1. Utility functions
 # =========================================================
 def ensure_dir(path: str):
     os.makedirs(path, exist_ok=True)
@@ -279,7 +279,7 @@ class ListwiseCollator:
 
 
 # =========================================================
-# 3. 模型
+# 3. Model
 # =========================================================
 class BiEncoderModel(nn.Module):
     def __init__(self, model_name: str, pooling="mean", normalize=True, init_scale=20.0):
@@ -330,7 +330,7 @@ class BiEncoderModel(nn.Module):
 
 
 # =========================================================
-# 4. 损失函数
+# 4. Loss functions
 # =========================================================
 def move_to_device(batch_inputs: Dict[str, torch.Tensor], device: torch.device):
     return {k: v.to(device) for k, v in batch_inputs.items()}
@@ -365,7 +365,7 @@ def listwise_loss_fn(flat_logits: torch.Tensor, group_sizes: List[int], group_la
 
 
 # =========================================================
-# 5. 指标
+# 5. Metrics
 # =========================================================
 def compute_pointwise_metrics(logits: torch.Tensor, labels: torch.Tensor):
     probs = torch.sigmoid(logits)
@@ -437,7 +437,7 @@ def compute_ranking_metrics_for_group(scores: List[float], labels: List[int]):
 
 
 # =========================================================
-# 6. 训练与验证
+# 6. Training and evaluation
 # =========================================================
 def train_one_epoch_pointwise(model, loader, optimizer, scheduler, device, epoch, cfg):
     model.train()
@@ -600,7 +600,7 @@ def evaluate_listwise(model, loader, device, bf16: bool):
 
 
 # =========================================================
-# 7. 主函数
+# 7. Main
 # =========================================================
 def main():
     cfg = CONFIG.copy()

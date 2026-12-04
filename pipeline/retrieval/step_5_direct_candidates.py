@@ -1,7 +1,15 @@
 #!/usr/bin/env python3
-"""Evidence retrieval baseline for the 2000 test queries.
+"""Direct evidence-retrieval candidates for the 2000 test queries.
 
-Gold for each query is every label=True evidence inside the first
+``--emit-candidates`` writes ``test_direct.jsonl`` beside ``test_indirect.jsonl``.
+Each query keeps the same top-200 evidences as
+``step8_retrieval_baseline/final/test_top200.jsonl`` (expanded from
+``retrieval.jsonl``). ``label`` is true only for an original positive:
+the evidence pair id equals the query pair id. Relabeled positives are
+not marked true.
+
+The rest of this script is the retrieval run that produced ``retrieval.jsonl``.
+Gold for that run is every label=True evidence inside the first
 ``--positive-depth`` candidates (default 220) of test_top300.jsonl.
 
 Each gold item is aligned to the offline Qwen3-Embedding-8B corpus by
@@ -41,11 +49,9 @@ if str(_REPO) not in sys.path:
     sys.path.insert(0, str(_REPO))
 
 from pipeline.paths import rebuilded_matmech_root, resolve_path, retrieval_path  # noqa: E402
-from pipeline.retrieval.step_5_build_dataset import normalize_link  # noqa: E402
-from pipeline.retrieval.step_6_llm_fn_annotate_train import (  # noqa: E402
-    load_material_map,
-    lookup_material,
-)
+from pipeline.retrieval.step_5_indirect_candidates import normalize_link  # noqa: E402
+
+
 def _load_module(name: str, path: Path):
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
@@ -64,6 +70,17 @@ from text_builder import build_evidence_text, clean_text, format_methods  # noqa
 EmbeddingClient = _load_module(
     "mech_embedding_client", _MECH / "utils" / "embedding_client.py"
 ).EmbeddingClient
+
+lookup_material = None
+
+
+def _material_helpers():
+    """Load material lookup from the annotator script moved under outdated/."""
+    module = _load_module(
+        "evid_ident_fn_annotate_train",
+        _REPO / "outdated" / "script" / "retrieval" / "step_6_llm_fn_annotate_train.py",
+    )
+    return module.load_material_map, module.lookup_material
 
 DEFAULT_INPUT = retrieval_path(
     "step7_relabel_dataset", "revision", "test_top300.jsonl"
@@ -565,6 +582,75 @@ def write_outputs(
     print(json.dumps(summary, ensure_ascii=False, indent=2), flush=True)
 
 
+def original_positive(query_pair_id: str, retrieved_pair_id: str) -> bool:
+    """True only when the evidence belongs to the query relation itself."""
+    return bool(retrieved_pair_id) and retrieved_pair_id == query_pair_id
+
+
+def emit_direct_candidates(expanded: Path, indirect: Path, out_path: Path) -> None:
+    """Write step5-style candidates from the expanded direct-retrieval top-200.
+
+    Evidence rows stay in retrieval order. Labels ignore later relabeling.
+    """
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    n_q = 0
+    n_ev = 0
+    n_pos = 0
+    with (
+        indirect.open(encoding="utf-8") as fq,
+        expanded.open(encoding="utf-8") as fe,
+        out_path.open("w", encoding="utf-8") as fout,
+    ):
+        for line_q, line_e in zip(fq, fe):
+            if not line_q.strip() and not line_e.strip():
+                continue
+            query = json.loads(line_q)
+            expanded_row = json.loads(line_e)
+            if query["pair_id"] != expanded_row["pair_id"]:
+                raise SystemExit(
+                    f"pair_id mismatch at query {n_q}: "
+                    f"{query['pair_id']} vs {expanded_row['pair_id']}"
+                )
+            evidences = []
+            for i, ev in enumerate(expanded_row.get("evidences") or []):
+                item = dict(ev)
+                item["evidence_id"] = i
+                item["label"] = original_positive(
+                    query["pair_id"], item.get("retrieved_pair_id") or ""
+                )
+                evidences.append(item)
+                n_pos += int(item["label"])
+            row = {
+                "pair_id": query["pair_id"],
+                "doi": query.get("doi"),
+                "journal": query.get("journal"),
+                "source_file": query.get("source_file"),
+                "source_path": query.get("source_path"),
+                "link": query.get("link"),
+                "aspect_idx": query.get("aspect_idx"),
+                "cause_aspect": query.get("cause_aspect") or expanded_row.get("cause_aspect"),
+                "effect_aspect": query.get("effect_aspect") or expanded_row.get("effect_aspect"),
+                "pair_text": query.get("pair_text") or expanded_row.get("pair_text"),
+                "num_evidences": len(evidences),
+                "evidences": evidences,
+            }
+            fout.write(json.dumps(row, ensure_ascii=False) + "\n")
+            n_q += 1
+            n_ev += len(evidences)
+            if n_q % 200 == 0:
+                print(f"wrote {n_q} queries", flush=True)
+        extra_q = sum(1 for line in fq if line.strip())
+        extra_e = sum(1 for line in fe if line.strip())
+    if extra_q or extra_e:
+        raise SystemExit(
+            f"query count mismatch: leftover indirect={extra_q} expanded={extra_e}"
+        )
+    print(
+        f"queries={n_q} evidences={n_ev} original_positives={n_pos} -> {out_path}",
+        flush=True,
+    )
+
+
 def load_evidence_ids(evidence_dir: Path, n_rows: int) -> List[str]:
     table = pq.read_table(
         evidence_dir / "evidence_id_mapping.parquet",
@@ -603,11 +689,43 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--api-url", default=None)
     p.add_argument("--api-key", default=None)
     p.add_argument("--model", default=None)
+    p.add_argument(
+        "--emit-candidates",
+        action="store_true",
+        help=(
+            "Write test_direct.jsonl from the expanded top-200 file. "
+            "Does not embed or search."
+        ),
+    )
+    p.add_argument(
+        "--expanded",
+        type=Path,
+        default=retrieval_path(
+            "step8_retrieval_baseline", "final", "test_top200.jsonl"
+        ),
+        help="Expanded retrieval.jsonl with evidence text, same hit order.",
+    )
+    p.add_argument(
+        "--indirect",
+        type=Path,
+        default=retrieval_path("step5_build_dataset", "test_indirect.jsonl"),
+        help="Indirect candidates, used for query fields and pair_id alignment.",
+    )
+    p.add_argument(
+        "--candidates-out",
+        type=Path,
+        default=retrieval_path("step5_build_dataset", "test_direct.jsonl"),
+    )
     return p.parse_args()
 
 
 def main() -> None:
+    global lookup_material
     args = parse_args()
+    if args.emit_candidates:
+        emit_direct_candidates(args.expanded, args.indirect, args.candidates_out)
+        return
+    load_material_map, lookup_material = _material_helpers()
     args.output_dir.mkdir(parents=True, exist_ok=True)
     index_path = args.evidence_dir / "evidence_faiss_FlatIP_Qwen3-Embedding-8B.index"
     if not index_path.is_file():

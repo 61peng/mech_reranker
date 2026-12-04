@@ -36,7 +36,7 @@ _REPO = Path(__file__).resolve().parents[3]
 if str(_REPO) not in sys.path:
     sys.path.insert(0, str(_REPO))
 
-from pipeline.retrieval.step_5_build_dataset import (  # noqa: E402
+from pipeline.retrieval.step_5_indirect_candidates import (  # noqa: E402
     DEFAULT_PAIR_DATA_ROOT,
     DEFAULT_RETRIEVED_FILENAME,
     REPO_ROOT,

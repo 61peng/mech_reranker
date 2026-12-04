@@ -227,7 +227,7 @@ def build_output_item(query, all_evidences):
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Expand retrieved pairs into evidence-level train/test jsonl."
+        description="Build indirect candidate sets: expand retrieved similar relations into evidences."
     )
     parser.add_argument(
         "--selected",
